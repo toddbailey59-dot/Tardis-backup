@@ -67,7 +67,7 @@ QtObject {
                     implicitHeight: inner.implicitHeight + 20
                     radius: settings.cornerRadius
                     color: settings.panel
-                    opacity: 0.97
+                    opacity: settings.panelOpacity
                     border.width: 2
                     border.color: settings.accentColor
 
@@ -91,8 +91,8 @@ QtObject {
                             width: parent.width
                             text: notification.appName || "System"
                             color: settings.accentColor
-                            font.family: "JetBrains Mono"
-                            font.pixelSize: 10
+                            font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                            font.pixelSize: Math.max(7, Math.round(10 * (settings ? settings.fontScale : 1)))
                             font.bold: true
                         }
 
@@ -100,8 +100,8 @@ QtObject {
                             width: parent.width
                             text: notification.summary || ""
                             color: settings.text
-                            font.family: "JetBrains Mono"
-                            font.pixelSize: 12
+                            font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                            font.pixelSize: Math.max(7, Math.round(12 * (settings ? settings.fontScale : 1)))
                             font.bold: true
                             wrapMode: Text.Wrap
                         }
@@ -110,8 +110,8 @@ QtObject {
                             width: parent.width
                             text: notification.body || ""
                             color: settings.muted
-                            font.family: "JetBrains Mono"
-                            font.pixelSize: 10
+                            font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                            font.pixelSize: Math.max(7, Math.round(10 * (settings ? settings.fontScale : 1)))
                             wrapMode: Text.Wrap
                             maximumLineCount: 3
                             elide: Text.ElideRight
@@ -163,7 +163,7 @@ QtObject {
             focus: true
             radius: settings.cornerRadius
             color: settings.panel
-            opacity: 0.98
+            opacity: settings.panelOpacity
             border.width: 2
             border.color: settings.border
 
@@ -182,8 +182,8 @@ QtObject {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "NOTIFICATIONS"
                         color: settings.accentColor
-                        font.family: "JetBrains Mono"
-                        font.pixelSize: 12
+                        font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                        font.pixelSize: Math.max(7, Math.round(12 * (settings ? settings.fontScale : 1)))
                         font.bold: true
                     }
 
@@ -193,8 +193,8 @@ QtObject {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "CLEAR ALL"
                         color: settings.muted
-                        font.family: "JetBrains Mono"
-                        font.pixelSize: 10
+                        font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                        font.pixelSize: Math.max(7, Math.round(10 * (settings ? settings.fontScale : 1)))
 
                         MouseArea {
                             anchors.fill: parent
@@ -244,8 +244,8 @@ QtObject {
                                         Text {
                                             text: modelData.appName || "System"
                                             color: settings.accentColor
-                                            font.family: "JetBrains Mono"
-                                            font.pixelSize: 10
+                                            font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                                            font.pixelSize: Math.max(7, Math.round(10 * (settings ? settings.fontScale : 1)))
                                             font.bold: true
                                         }
 
@@ -254,7 +254,7 @@ QtObject {
                                         Text {
                                             text: "×"
                                             color: settings.muted
-                                            font.pixelSize: 14
+                                            font.pixelSize: Math.max(7, Math.round(14 * (settings ? settings.fontScale : 1)))
 
                                             MouseArea {
                                                 anchors.fill: parent
@@ -268,8 +268,8 @@ QtObject {
                                         width: parent.width
                                         text: modelData.summary || ""
                                         color: settings.text
-                                        font.family: "JetBrains Mono"
-                                        font.pixelSize: 11
+                                        font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                                        font.pixelSize: Math.max(7, Math.round(11 * (settings ? settings.fontScale : 1)))
                                         font.bold: true
                                         wrapMode: Text.Wrap
                                     }
@@ -278,8 +278,8 @@ QtObject {
                                         width: parent.width
                                         text: modelData.body || ""
                                         color: settings.muted
-                                        font.family: "JetBrains Mono"
-                                        font.pixelSize: 10
+                                        font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                                        font.pixelSize: Math.max(7, Math.round(10 * (settings ? settings.fontScale : 1)))
                                         wrapMode: Text.Wrap
                                     }
 
@@ -305,8 +305,8 @@ QtObject {
                             visible: server.trackedNotifications.values.length === 0
                             text: "No notifications"
                             color: settings.muted
-                            font.family: "JetBrains Mono"
-                            font.pixelSize: 11
+                            font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                            font.pixelSize: Math.max(7, Math.round(11 * (settings ? settings.fontScale : 1)))
                             horizontalAlignment: Text.AlignHCenter
                         }
                     }

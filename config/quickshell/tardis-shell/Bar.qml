@@ -18,29 +18,55 @@ Variants {
         property string tipText: ""
         property real tipAnchorX: 0
         property bool tipShown: false
+        property string pendingTipText: ""
+        property var pendingTipItem: null
+        property real pendingTipX: 0
+
+        property Timer tipTimer: Timer {
+            repeat: false
+            onTriggered: bar.commitTip()
+        }
 
         function showTip(text, item, localX) {
-            tipText = text
-            tipAnchorX = item.mapToItem(tipCoords, localX, 0).x
+            if (!settings.showTooltips) return
+            pendingTipText = text
+            pendingTipItem = item
+            pendingTipX = localX
+            if (settings.tooltipDelay > 0) {
+                tipTimer.interval = settings.tooltipDelay
+                tipTimer.restart()
+            } else {
+                commitTip()
+            }
+        }
+
+        function commitTip() {
+            if (!settings.showTooltips || !pendingTipItem) return
+            tipText = pendingTipText
+            tipAnchorX = pendingTipItem.mapToItem(tipCoords, pendingTipX, 0).x
             tipShown = true
         }
 
         function hideTip() {
+            tipTimer.stop()
             tipShown = false
             tipText = ""
+            pendingTipItem = null
         }
 
         screen: modelData
 
         anchors {
-            top: true
+            top: settings.barPosition !== "bottom"
+            bottom: settings.barPosition === "bottom"
             left: true
             right: true
         }
         margins {
-            top: 8
-            left: 8
-            right: 8
+            top: settings.barPosition === "bottom" ? 0 : settings.barMargin
+            bottom: settings.barPosition === "bottom" ? settings.barMargin : 0
+            left: settings.barMargin
+            right: settings.barMargin
         }
         implicitHeight: settings.barHeight
         color: "transparent"
@@ -72,23 +98,40 @@ Variants {
                 leftMargin: 12
                 verticalCenter: parent.verticalCenter
             }
-            spacing: 6
+            spacing: Math.max(2, settings.barSpacing - 4)
 
-            Text {
-                id: logo
-                text: "◈ TARDIS"
-                color: settings.accentColor
-                font.family: "JetBrains Mono"
-                font.pixelSize: 12
-                font.bold: true
-                anchors.verticalCenter: parent.verticalCenter
+            MouseArea {
+                id: logoArea
+                visible: settings.showLogo
+                width: logoRow.implicitWidth
+                height: parent.height
+                hoverEnabled: true
+                onEntered: bar.showTip("TARDIS shell  ·  SUPER+H for keybinds", logoArea, mouseX)
+                onExited: bar.hideTip()
 
-                MouseArea {
-                    id: logoArea
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    onEntered: bar.showTip("TARDIS shell  ·  SUPER+H for keybinds", logoArea, mouseX)
-                    onExited: bar.hideTip()
+                Row {
+                    id: logoRow
+                    height: parent.height
+                    spacing: 4
+
+                    BarIcon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        settings: bar.settings
+                        iconName: "utilities-terminal"
+                        glyph: "◈"
+                        emoji: "🛸"
+                        size: 14
+                        tint: settings.accentColor
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "TARDIS"
+                        color: settings.accentColor
+                        font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                        font.pixelSize: Math.max(7, Math.round(12 * (settings ? settings.fontScale : 1)))
+                        font.bold: true
+                    }
                 }
             }
 
@@ -102,7 +145,7 @@ Variants {
                     property bool isActive: modelData.active
                     property bool isUrgent: modelData.urgent
 
-                    width: settings.showWorkspaceNumbers ? 30 : 12
+                    width: settings.showWorkspaceNumbers ? settings.workspaceWidth : 12
                     height: 24
                     radius: Math.max(4, settings.cornerRadius - 6)
                     color: isActive ? settings.accentColor : (isUrgent ? settings.red : "transparent")
@@ -114,8 +157,8 @@ Variants {
                         visible: settings.showWorkspaceNumbers
                         text: String(modelData.id)
                         color: isActive ? settings.bg : settings.text
-                        font.family: "JetBrains Mono"
-                        font.pixelSize: 11
+                        font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                        font.pixelSize: Math.max(7, Math.round(11 * (settings ? settings.fontScale : 1)))
                         font.bold: isActive
                     }
 
@@ -143,8 +186,8 @@ Variants {
                 ? Hyprland.activeToplevel.title
                 : "TARDIS // READY"
             color: settings.text
-            font.family: "JetBrains Mono"
-            font.pixelSize: 12
+            font.family: settings ? settings.fontFamily : "JetBrains Mono"
+            font.pixelSize: Math.max(7, Math.round(12 * (settings ? settings.fontScale : 1)))
             elide: Text.ElideMiddle
             maximumLineCount: 1
             width: Math.min(parent.width * 0.42, 520)
@@ -165,26 +208,43 @@ Variants {
                 rightMargin: 12
                 verticalCenter: parent.verticalCenter
             }
-            spacing: 10
+            spacing: settings.barSpacing
 
-            Text {
-                id: weather
-                anchors.verticalCenter: parent.verticalCenter
+            MouseArea {
+                id: weatherArea
                 visible: settings.showWeather
-                text: shell.stats.weatherText
-                color: settings.accentColor
-                font.family: "JetBrains Mono"
-                font.pixelSize: 11
-                font.bold: true
+                width: weatherRow.implicitWidth
+                height: parent.height
+                hoverEnabled: true
+                onEntered: bar.showTip(
+                    shell.stats.weatherDesc + "  ·  " + Math.round(shell.stats.weatherTemp) + "°" + settings.weatherUnit +
+                    "  ·  humidity " + shell.stats.weatherHumidity + "%", weatherArea, mouseX)
+                onExited: bar.hideTip()
 
-                MouseArea {
-                    id: weatherArea
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    onEntered: bar.showTip(
-                        shell.stats.weatherDesc + "  ·  " + Math.round(shell.stats.weatherTemp) + "°" + settings.weatherUnit +
-                        "  ·  humidity " + shell.stats.weatherHumidity + "%", weatherArea, mouseX)
-                    onExited: bar.hideTip()
+                Row {
+                    id: weatherRow
+                    height: parent.height
+                    spacing: 4
+
+                    BarIcon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: settings.iconStyle !== "glyph"
+                        settings: bar.settings
+                        iconName: shell.stats.weatherIconName
+                        glyph: shell.stats.weatherIcon
+                        emoji: shell.stats.weatherEmoji
+                        size: 14
+                        tint: settings.accentColor
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: settings.iconStyle === "glyph" ? shell.stats.weatherText : shell.stats.weatherTempText
+                        color: settings.accentColor
+                        font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                        font.pixelSize: Math.max(7, Math.round(11 * (settings ? settings.fontScale : 1)))
+                        font.bold: true
+                    }
                 }
             }
 
@@ -194,8 +254,8 @@ Variants {
                 visible: settings.showSysStats
                 text: shell.stats.sysText
                 color: settings.muted
-                font.family: "JetBrains Mono"
-                font.pixelSize: 10
+                font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                font.pixelSize: Math.max(7, Math.round(10 * (settings ? settings.fontScale : 1)))
 
                 MouseArea {
                     id: statsArea
@@ -208,59 +268,99 @@ Variants {
                 }
             }
 
-            Text {
-                id: audioText
-                anchors.verticalCenter: parent.verticalCenter
-                text: audio.available
-                    ? (audio.muted ? "◌ MUTE" : "◖ " + Math.round(audio.volume * 100) + "%")
-                    : "◌ AUDIO"
-                color: audio.muted ? settings.red : settings.muted
-                font.family: "JetBrains Mono"
-                font.pixelSize: 11
+            MouseArea {
+                id: audioArea
+                visible: settings.showAudio
+                width: audioRow.implicitWidth
+                height: parent.height
+                hoverEnabled: true
+                onEntered: bar.showTip(
+                    audio.available
+                        ? audio.name + "  ·  " + (audio.muted ? "muted" : Math.round(audio.volume * 100) + "% volume")
+                        : "No audio output detected", audioArea, mouseX)
+                onExited: bar.hideTip()
 
-                MouseArea {
-                    id: audioArea
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    onEntered: bar.showTip(
-                        audio.available
-                            ? audio.name + "  ·  " + (audio.muted ? "muted" : Math.round(audio.volume * 100) + "% volume")
-                            : "No audio output detected", audioArea, mouseX)
-                    onExited: bar.hideTip()
+                Row {
+                    id: audioRow
+                    height: parent.height
+                    spacing: 4
+
+                    BarIcon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: settings.iconStyle !== "glyph"
+                        settings: bar.settings
+                        iconName: audio.muted || !audio.available ? "audio-volume-muted" : "audio-volume-high"
+                        glyph: "◌"
+                        emoji: audio.muted || !audio.available ? "🔇" : "🔊"
+                        size: 14
+                        tint: audio.muted ? settings.red : settings.muted
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: settings.iconStyle === "glyph"
+                            ? (audio.available ? (audio.muted ? "◌ MUTE" : "◖ " + Math.round(audio.volume * 100) + "%") : "◌ AUDIO")
+                            : (audio.available ? (audio.muted ? "MUTE" : Math.round(audio.volume * 100) + "%") : "AUDIO")
+                        color: audio.muted ? settings.red : settings.muted
+                        font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                        font.pixelSize: Math.max(7, Math.round(11 * (settings ? settings.fontScale : 1)))
+                    }
                 }
             }
 
-            Text {
-                id: notifications
-                anchors.verticalCenter: parent.verticalCenter
-                text: shell.notificationCount > 0 ? "● " + shell.notificationCount : "○"
-                color: shell.notificationCount > 0 ? settings.accentColor : settings.muted
-                font.family: "JetBrains Mono"
-                font.pixelSize: 11
+            MouseArea {
+                id: notifArea
+                visible: settings.showNotifications
+                width: notifRow.implicitWidth
+                height: parent.height
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: shell.toggleNotifications()
+                onEntered: bar.showTip(
+                    shell.notificationCount > 0
+                        ? shell.notificationCount + " notification" + (shell.notificationCount === 1 ? "" : "s") + "  ·  click to open"
+                        : "No notifications", notifArea, mouseX)
+                onExited: bar.hideTip()
 
-                MouseArea {
-                    id: notifArea
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: shell.toggleNotifications()
-                    onEntered: bar.showTip(
-                        shell.notificationCount > 0
-                            ? shell.notificationCount + " notification" + (shell.notificationCount === 1 ? "" : "s") + "  ·  click to open"
-                            : "No notifications", notifArea, mouseX)
-                    onExited: bar.hideTip()
+                Row {
+                    id: notifRow
+                    height: parent.height
+                    spacing: 4
+
+                    BarIcon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: settings.iconStyle !== "glyph"
+                        settings: bar.settings
+                        iconName: shell.notificationCount > 0 ? "notifications" : "ayatana-indicator-notification-read"
+                        glyph: shell.notificationCount > 0 ? "●" : "○"
+                        emoji: shell.notificationCount > 0 ? "🔔" : "🔕"
+                        size: 14
+                        tint: shell.notificationCount > 0 ? settings.accentColor : settings.muted
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: settings.iconStyle === "glyph" || shell.notificationCount > 0
+                        text: settings.iconStyle === "glyph"
+                            ? (shell.notificationCount > 0 ? "● " + shell.notificationCount : "○")
+                            : String(shell.notificationCount)
+                        color: shell.notificationCount > 0 ? settings.accentColor : settings.muted
+                        font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                        font.pixelSize: Math.max(7, Math.round(11 * (settings ? settings.fontScale : 1)))
+                    }
                 }
             }
 
             Text {
                 id: clockText
+                visible: settings.showClock
                 anchors.verticalCenter: parent.verticalCenter
                 text: Qt.formatTime(clock.date, settings.clock24h ? "HH:mm" : "h:mm ap") +
                       (settings.clockSeconds ? ":" + Qt.formatTime(clock.date, "ss") : "") +
                       "  " + Qt.formatDate(clock.date, "ddd d MMM")
                 color: settings.cream
-                font.family: "JetBrains Mono"
-                font.pixelSize: 11
+                font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                font.pixelSize: Math.max(7, Math.round(11 * (settings ? settings.fontScale : 1)))
 
                 MouseArea {
                     id: clockArea
@@ -273,6 +373,7 @@ Variants {
 
             Rectangle {
                 id: gear
+                visible: settings.showGear
                 width: 24
                 height: 24
                 radius: 7
@@ -280,11 +381,14 @@ Variants {
                 border.width: 1
                 border.color: settings.border
 
-                Text {
+                BarIcon {
                     anchors.centerIn: parent
-                    text: "⚙"
-                    color: settings.accentColor
-                    font.pixelSize: 12
+                    settings: bar.settings
+                    iconName: "preferences-system"
+                    glyph: "⚙"
+                    emoji: "⚙️"
+                    size: 14
+                    tint: settings.accentColor
                 }
 
                 MouseArea {
@@ -314,14 +418,16 @@ Variants {
             screen: modelData
 
             anchors {
-                top: true
+                top: settings.barPosition !== "bottom"
+                bottom: settings.barPosition === "bottom"
                 left: true
                 right: true
             }
             margins {
-                top: settings.barHeight + 18
-                left: 8
-                right: 8
+                top: settings.barPosition === "bottom" ? 0 : settings.barHeight + settings.barMargin + 10
+                bottom: settings.barPosition === "bottom" ? settings.barHeight + settings.barMargin + 10 : 0
+                left: settings.barMargin
+                right: settings.barMargin
             }
             implicitHeight: 30
             color: "transparent"
@@ -340,7 +446,7 @@ Variants {
                 width: Math.min(tipLabel.implicitWidth + 28, tipWindow.width - 8)
                 radius: height / 2
                 color: settings.panel
-                opacity: 0.97
+                opacity: settings.panelOpacity
                 border.width: 1
                 border.color: settings.border
                 x: Math.min(Math.max(4, bar.tipAnchorX - width / 2), tipWindow.width - width - 4)
@@ -350,8 +456,8 @@ Variants {
                     anchors.centerIn: parent
                     text: bar.tipText
                     color: settings.cream
-                    font.family: "JetBrains Mono"
-                    font.pixelSize: 11
+                    font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                    font.pixelSize: Math.max(7, Math.round(11 * (settings ? settings.fontScale : 1)))
                 }
             }
         }

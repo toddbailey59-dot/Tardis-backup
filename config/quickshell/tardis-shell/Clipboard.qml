@@ -44,8 +44,8 @@ Modal {
             width: parent.width
             text: "Newest first · click to copy"
             color: settings ? settings.muted : "#9aa8c0"
-            font.family: "JetBrains Mono"
-            font.pixelSize: 10
+            font.family: settings ? settings.fontFamily : "JetBrains Mono"
+            font.pixelSize: Math.max(7, Math.round(10 * (settings ? settings.fontScale : 1)))
         }
 
         Flickable {
@@ -81,8 +81,8 @@ Modal {
                             }
                             text: value
                             color: settings ? settings.text : "#efe5c6"
-                            font.family: "JetBrains Mono"
-                            font.pixelSize: 11
+                            font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                            font.pixelSize: Math.max(7, Math.round(11 * (settings ? settings.fontScale : 1)))
                             wrapMode: Text.WrapAnywhere
                             maximumLineCount: 4
                             elide: Text.ElideRight

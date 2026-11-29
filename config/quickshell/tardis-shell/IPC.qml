@@ -26,6 +26,7 @@ QtObject {
         function settingsGet(key: string): string { return shell.settings.get(key) }
         function settingsSet(key: string, value: string): string { return shell.settings.set(key, value) }
         function settingsReset(): void { shell.settings.reset() }
+        function previewSettings(enabled: bool): void { shell.settingsPreview = enabled }
         function statsInfo(): string { return shell.stats.sysText + " | " + shell.stats.weatherText }
         function statsRefresh(): void { shell.stats.refreshAll() }
         function wallpaperNext(): void { shell.nextWallpaper() }

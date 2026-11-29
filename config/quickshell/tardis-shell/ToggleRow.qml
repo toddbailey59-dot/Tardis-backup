@@ -19,8 +19,8 @@ Rectangle {
         }
         text: row.label
         color: settings ? settings.text : "#efe5c6"
-        font.family: "JetBrains Mono"
-        font.pixelSize: 12
+        font.family: settings ? settings.fontFamily : "JetBrains Mono"
+        font.pixelSize: Math.max(7, Math.round(12 * (settings ? settings.fontScale : 1)))
     }
 
     Rectangle {
@@ -46,7 +46,7 @@ Rectangle {
 
             Behavior on x {
                 NumberAnimation {
-                    duration: row.settings && row.settings.animate ? 120 : 0
+                    duration: row.settings && row.settings.animate ? row.settings.fastDuration : 0
                 }
             }
         }

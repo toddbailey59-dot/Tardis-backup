@@ -25,8 +25,8 @@ Rectangle {
         width: 170
         text: helpRow.keys
         color: settings ? settings.accentColor : "#e5b64c"
-        font.family: "JetBrains Mono"
-        font.pixelSize: 11
+        font.family: settings ? settings.fontFamily : "JetBrains Mono"
+        font.pixelSize: Math.max(7, Math.round(11 * (settings ? settings.fontScale : 1)))
         font.bold: true
         elide: Text.ElideRight
     }
@@ -41,8 +41,8 @@ Rectangle {
         }
         text: helpRow.description
         color: settings ? settings.text : "#efe5c6"
-        font.family: "JetBrains Mono"
-        font.pixelSize: 11
+        font.family: settings ? settings.fontFamily : "JetBrains Mono"
+        font.pixelSize: Math.max(7, Math.round(11 * (settings ? settings.fontScale : 1)))
         elide: Text.ElideRight
     }
 }

@@ -29,8 +29,8 @@ Modal {
                 Text {
                     text: "SHELL / PANELS"
                     color: settings ? settings.gold : "#e5b64c"
-                    font.family: "JetBrains Mono"
-                    font.pixelSize: 12
+                    font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                    font.pixelSize: Math.max(7, Math.round(12 * (settings ? settings.fontScale : 1)))
                     font.bold: true
                     topPadding: 4
                     bottomPadding: 6
@@ -49,8 +49,8 @@ Modal {
                 Text {
                     text: "APPS / TERMINALS"
                     color: settings ? settings.gold : "#e5b64c"
-                    font.family: "JetBrains Mono"
-                    font.pixelSize: 12
+                    font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                    font.pixelSize: Math.max(7, Math.round(12 * (settings ? settings.fontScale : 1)))
                     font.bold: true
                     topPadding: 12
                     bottomPadding: 6
@@ -79,8 +79,8 @@ Modal {
                 Text {
                     text: "SYSTEM / WINDOWS"
                     color: settings ? settings.gold : "#e5b64c"
-                    font.family: "JetBrains Mono"
-                    font.pixelSize: 12
+                    font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                    font.pixelSize: Math.max(7, Math.round(12 * (settings ? settings.fontScale : 1)))
                     font.bold: true
                     topPadding: 4
                     bottomPadding: 6
@@ -100,8 +100,8 @@ Modal {
                 Text {
                     text: "WORKSPACES / MOUSE"
                     color: settings ? settings.gold : "#e5b64c"
-                    font.family: "JetBrains Mono"
-                    font.pixelSize: 12
+                    font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                    font.pixelSize: Math.max(7, Math.round(12 * (settings ? settings.fontScale : 1)))
                     font.bold: true
                     topPadding: 12
                     bottomPadding: 6
@@ -116,8 +116,8 @@ Modal {
                 Text {
                     text: "SCREENSHOTS / MEDIA"
                     color: settings ? settings.gold : "#e5b64c"
-                    font.family: "JetBrains Mono"
-                    font.pixelSize: 12
+                    font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                    font.pixelSize: Math.max(7, Math.round(12 * (settings ? settings.fontScale : 1)))
                     font.bold: true
                     topPadding: 12
                     bottomPadding: 6

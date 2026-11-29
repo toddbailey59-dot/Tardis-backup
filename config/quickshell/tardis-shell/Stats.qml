@@ -50,6 +50,78 @@ QtObject {
         }
     }
 
+    readonly property string weatherIconName: {
+        switch (weatherCode) {
+        case 0: return "weather-clear"
+        case 1: return "weather-few-clouds"
+        case 2: return "weather-clouds"
+        case 3: return "weather-overcast"
+        case 45:
+        case 48: return "weather-fog"
+        case 51:
+        case 53:
+        case 55: return "weather-showers-scattered"
+        case 56:
+        case 57: return "weather-freezing-rain"
+        case 61:
+        case 63:
+        case 65: return "weather-showers"
+        case 66:
+        case 67: return "weather-hail"
+        case 80: return "weather-showers-scattered-day"
+        case 81:
+        case 82: return "weather-showers-day"
+        case 71:
+        case 73: return "weather-snow-scattered"
+        case 75: return "weather-snow"
+        case 77: return "weather-snow-scattered"
+        case 85: return "weather-snow-scattered-day"
+        case 86: return "weather-snow-day"
+        case 95: return "weather-storm-day"
+        case 96:
+        case 99: return "weather-storm"
+        default: return "weather-none-available"
+        }
+    }
+
+    readonly property string weatherEmoji: {
+        switch (weatherCode) {
+        case 0: return "☀️"
+        case 1:
+        case 2: return "⛅"
+        case 3: return "☁️"
+        case 45:
+        case 48: return "🌫️"
+        case 51:
+        case 53:
+        case 55:
+        case 56:
+        case 57:
+        case 61:
+        case 63:
+        case 65:
+        case 66:
+        case 67:
+        case 80:
+        case 81:
+        case 82: return "🌧️"
+        case 71:
+        case 73:
+        case 75:
+        case 77:
+        case 85:
+        case 86: return "❄️"
+        case 95:
+        case 96:
+        case 99: return "⚡"
+        default: return "◌"
+        }
+    }
+
+    readonly property string weatherTempText: weatherValid
+        ? Math.round(weatherTemp) + "°" + (settings ? settings.weatherUnit : "F")
+        : "--"
+
     readonly property string weatherText: weatherValid
         ? weatherIcon + " " + Math.round(weatherTemp) + "°" + (settings ? settings.weatherUnit : "F")
         : "◌ --"

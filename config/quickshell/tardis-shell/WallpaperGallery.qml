@@ -130,8 +130,8 @@ Modal {
                 width: parent.width
                 text: "CLICK OR PRESS ENTER TO APPLY  ·  ARROWS TO MOVE  ·  ESC TO CLOSE"
                 color: settings ? settings.muted : "#9aa8c0"
-                font.family: "JetBrains Mono"
-                font.pixelSize: 10
+                font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                font.pixelSize: Math.max(7, Math.round(10 * (settings ? settings.fontScale : 1)))
                 font.letterSpacing: 1
             }
 
@@ -193,8 +193,8 @@ Modal {
                                 }
                                 text: gallery.pretty(name)
                                 color: selected && settings ? settings.bg : (settings ? settings.cream : "#efe5c6")
-                                font.family: "JetBrains Mono"
-                                font.pixelSize: 11
+                                font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                                font.pixelSize: Math.max(7, Math.round(11 * (settings ? settings.fontScale : 1)))
                                 font.bold: true
                             }
                         }
@@ -214,8 +214,8 @@ Modal {
                                 anchors.centerIn: parent
                                 text: "CURRENT"
                                 color: settings ? settings.bg : "#0a1424"
-                                font.family: "JetBrains Mono"
-                                font.pixelSize: 8
+                                font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                                font.pixelSize: Math.max(7, Math.round(8 * (settings ? settings.fontScale : 1)))
                                 font.bold: true
                             }
                         }
@@ -241,8 +241,8 @@ Modal {
             Text {
                 text: "PREVIEW"
                 color: settings ? settings.accentColor : "#e5b64c"
-                font.family: "JetBrains Mono"
-                font.pixelSize: 12
+                font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                font.pixelSize: Math.max(7, Math.round(12 * (settings ? settings.fontScale : 1)))
                 font.bold: true
                 font.letterSpacing: 2
             }
@@ -268,8 +268,8 @@ Modal {
                 width: parent.width
                 text: gallery.pretty(gallery.selectedName())
                 color: settings ? settings.cream : "#efe5c6"
-                font.family: "JetBrains Mono"
-                font.pixelSize: 15
+                font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                font.pixelSize: Math.max(7, Math.round(15 * (settings ? settings.fontScale : 1)))
                 font.bold: true
                 elide: Text.ElideRight
             }
@@ -278,8 +278,8 @@ Modal {
                 width: parent.width
                 text: "Dual-monitor pair\nApplied to DP-3 and HDMI-A-1"
                 color: settings ? settings.muted : "#9aa8c0"
-                font.family: "JetBrains Mono"
-                font.pixelSize: 10
+                font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                font.pixelSize: Math.max(7, Math.round(10 * (settings ? settings.fontScale : 1)))
                 lineHeight: 1.5
             }
 
@@ -297,8 +297,8 @@ Modal {
                 width: parent.width
                 text: pairsModel.count + " pairs available"
                 color: settings ? settings.muted : "#9aa8c0"
-                font.family: "JetBrains Mono"
-                font.pixelSize: 10
+                font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                font.pixelSize: Math.max(7, Math.round(10 * (settings ? settings.fontScale : 1)))
                 horizontalAlignment: Text.AlignRight
             }
         }

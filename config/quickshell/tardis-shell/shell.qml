@@ -34,6 +34,7 @@ ShellRoot {
     property bool overviewOpen: false
     property bool helpOpen: false
     property bool galleryOpen: false
+    property bool settingsPreview: false
     property int overviewIndex: 0
     property bool volumeNotifyReady: false
 

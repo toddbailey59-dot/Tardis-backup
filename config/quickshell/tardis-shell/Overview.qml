@@ -51,8 +51,8 @@ Modal {
                         Text {
                             text: "WS " + modelData.id
                             color: selected && settings ? settings.bg : (settings ? settings.cream : "#efe5c6")
-                            font.family: "JetBrains Mono"
-                            font.pixelSize: 13
+                            font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                            font.pixelSize: Math.max(7, Math.round(13 * (settings ? settings.fontScale : 1)))
                             font.bold: true
                         }
 
@@ -61,8 +61,8 @@ Modal {
                         Text {
                             text: active ? "ACTIVE" : (modelData.monitor ? modelData.monitor.name : "")
                             color: selected && settings ? settings.bg : (settings ? settings.muted : "#9aa8c0")
-                            font.family: "JetBrains Mono"
-                            font.pixelSize: 9
+                            font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                            font.pixelSize: Math.max(7, Math.round(9 * (settings ? settings.fontScale : 1)))
                             anchors.verticalCenter: parent.verticalCenter
                         }
                     }
@@ -106,8 +106,8 @@ Modal {
                                         }
                                         text: modelData.title || "Window"
                                         color: settings ? settings.cream : "#efe5c6"
-                                        font.family: "JetBrains Mono"
-                                        font.pixelSize: 9
+                                        font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                                        font.pixelSize: Math.max(7, Math.round(9 * (settings ? settings.fontScale : 1)))
                                         elide: Text.ElideRight
                                     }
                                 }
@@ -119,8 +119,8 @@ Modal {
                                 visible: windows.length === 0
                                 text: "EMPTY"
                                 color: settings ? settings.muted : "#9aa8c0"
-                                font.family: "JetBrains Mono"
-                                font.pixelSize: 11
+                                font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                                font.pixelSize: Math.max(7, Math.round(11 * (settings ? settings.fontScale : 1)))
                                 horizontalAlignment: Text.AlignHCenter
                                 verticalAlignment: Text.AlignVCenter
                             }
@@ -150,8 +150,8 @@ Modal {
         }
         text: "SUPER+TAB / SHIFT+TAB cycle · ENTER or click to activate · ESC to close"
         color: settings ? settings.muted : "#9aa8c0"
-        font.family: "JetBrains Mono"
-        font.pixelSize: 9
+        font.family: settings ? settings.fontFamily : "JetBrains Mono"
+        font.pixelSize: Math.max(7, Math.round(9 * (settings ? settings.fontScale : 1)))
         horizontalAlignment: Text.AlignHCenter
     }
 }

@@ -3,31 +3,40 @@ import QtQuick
 Modal {
     id: settingsPanel
     title: "TARDIS SHELL SETTINGS"
-    cardWidth: 620
-    cardHeight: 620
+    cardWidth: 660
+    cardHeight: 680
     open: shell ? shell.settingsOpen : false
+    scrimOpacity: shell && shell.settingsPreview ? 0.1 : (settings ? settings.scrimOpacity : 0.6)
     onCloseRequested: shell.closeSettings()
+    onOpenChanged: { if (!open && shell) shell.settingsPreview = false }
 
     property var shell
     property var settings: shell ? shell.settings : null
 
     Flickable {
         anchors.fill: parent
-        contentHeight: contentColumn.implicitHeight
+        contentHeight: contentColumn.implicitHeight + 8
         clip: true
         boundsBehavior: Flickable.StopAtBounds
 
         Column {
             id: contentColumn
             width: parent.width
-            spacing: 8
+            spacing: 6
 
             Text {
                 width: parent.width
-                text: "All changes save instantly to settings.json."
+                text: "Changes apply instantly and save to settings.json."
                 color: settings ? settings.muted : "#9aa8c0"
-                font.family: "JetBrains Mono"
-                font.pixelSize: 10
+                font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                font.pixelSize: Math.max(7, Math.round(10 * (settings ? settings.fontScale : 1)))
+            }
+
+            // ---------------------------------------------------------- APPEARANCE
+            SectionHeader {
+                width: parent.width
+                label: "APPEARANCE"
+                settings: settingsPanel.settings
             }
 
             Rectangle {
@@ -47,13 +56,12 @@ Modal {
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
+                        width: 60
                         text: "ACCENT"
                         color: settings ? settings.text : "#efe5c6"
-                        font.family: "JetBrains Mono"
-                        font.pixelSize: 11
+                        font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                        font.pixelSize: Math.max(7, Math.round(11 * (settings ? settings.fontScale : 1)))
                     }
-
-                    Item { width: 10; height: 1 }
 
                     Repeater {
                         model: ["blue", "gold", "green", "red"]
@@ -63,12 +71,12 @@ Modal {
                             height: 28
                             radius: 7
                             color: {
-                                if (modelData === "blue") return "#22558f"
-                                if (modelData === "gold") return "#e5b64c"
-                                if (modelData === "green") return "#c3e88d"
-                                return "#f07178"
+                                if (modelData === "blue") return settings ? settings.blue : "#22558f"
+                                if (modelData === "gold") return settings ? settings.gold : "#e5b64c"
+                                if (modelData === "green") return settings ? settings.green : "#c3e88d"
+                                return settings ? settings.red : "#f07178"
                             }
-                            border.width: settings && settings.accent === modelData ? 3 : 1
+                            border.width: settings && settings.accent === modelData && !settings.accentCustom ? 3 : 1
                             border.color: settings ? settings.cream : "#efe5c6"
 
                             MouseArea {
@@ -76,12 +84,209 @@ Modal {
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
                                     settings.accent = modelData
+                                    settings.accentCustom = ""
                                     settings.save()
                                 }
                             }
                         }
                     }
                 }
+            }
+
+            TextFieldRow {
+                width: parent.width
+                label: "Custom accent"
+                value: settings ? settings.accentCustom : ""
+                hint: "#rrggbb or #rrggbbaa (empty = preset)"
+                fieldWidth: 230
+                settings: settingsPanel.settings
+                onSubmitted: newValue => settings.set("accentCustom", newValue)
+            }
+
+            Rectangle {
+                width: parent.width
+                height: 44
+                radius: settings ? Math.max(6, settings.cornerRadius - 4) : 8
+                color: settings ? settings.bg : "#0a1424"
+                border.width: 1
+                border.color: settings ? settings.border : "#22558f"
+
+                Row {
+                    anchors {
+                        fill: parent
+                        margins: 8
+                    }
+                    spacing: 4
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 60
+                        text: "THEME"
+                        color: settings ? settings.text : "#efe5c6"
+                        font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                        font.pixelSize: Math.max(7, Math.round(11 * (settings ? settings.fontScale : 1)))
+                    }
+
+                    UiButton {
+                        width: (parent.width - 60 - 16) / 4
+                        compact: true
+                        label: "TARDIS"
+                        active: settings && settings.theme === "tardis"
+                        settings: settingsPanel.settings
+                        onClicked: { settings.theme = "tardis"; settings.save() }
+                    }
+                    UiButton {
+                        width: (parent.width - 60 - 16) / 4
+                        compact: true
+                        label: "MIDNIGHT"
+                        active: settings && settings.theme === "midnight"
+                        settings: settingsPanel.settings
+                        onClicked: { settings.theme = "midnight"; settings.save() }
+                    }
+                    UiButton {
+                        width: (parent.width - 60 - 16) / 4
+                        compact: true
+                        label: "EMBER"
+                        active: settings && settings.theme === "ember"
+                        settings: settingsPanel.settings
+                        onClicked: { settings.theme = "ember"; settings.save() }
+                    }
+                    UiButton {
+                        width: (parent.width - 60 - 16) / 4
+                        compact: true
+                        label: "NORD"
+                        active: settings && settings.theme === "nord"
+                        settings: settingsPanel.settings
+                        onClicked: { settings.theme = "nord"; settings.save() }
+                    }
+                }
+            }
+
+            Rectangle {
+                width: parent.width
+                height: 44
+                radius: settings ? Math.max(6, settings.cornerRadius - 4) : 8
+                color: settings ? settings.bg : "#0a1424"
+                border.width: 1
+                border.color: settings ? settings.border : "#22558f"
+
+                Row {
+                    anchors {
+                        fill: parent
+                        margins: 8
+                    }
+                    spacing: 4
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 60
+                        text: "ICONS"
+                        color: settings ? settings.text : "#efe5c6"
+                        font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                        font.pixelSize: Math.max(7, Math.round(11 * (settings ? settings.fontScale : 1)))
+                    }
+
+                    UiButton {
+                        width: (parent.width - 60 - 8) / 3
+                        compact: true
+                        label: "GLYPH"
+                        active: settings && settings.iconStyle === "glyph"
+                        settings: settingsPanel.settings
+                        onClicked: { settings.iconStyle = "glyph"; settings.save() }
+                    }
+                    UiButton {
+                        width: (parent.width - 60 - 8) / 3
+                        compact: true
+                        label: "PAPIRUS"
+                        active: settings && settings.iconStyle === "papirus"
+                        settings: settingsPanel.settings
+                        onClicked: { settings.iconStyle = "papirus"; settings.save() }
+                    }
+                    UiButton {
+                        width: (parent.width - 60 - 8) / 3
+                        compact: true
+                        label: "EMOJI"
+                        active: settings && settings.iconStyle === "emoji"
+                        settings: settingsPanel.settings
+                        onClicked: { settings.iconStyle = "emoji"; settings.save() }
+                    }
+                }
+            }
+
+            SliderRow {
+                width: parent.width
+                label: "Bar opacity"
+                value: settings ? settings.barOpacity * 100 : 52
+                minimum: 40
+                maximum: 100
+                step: 1
+                suffix: "%"
+                settings: settingsPanel.settings
+                onChanged: newValue => { settings.barOpacity = newValue / 100; settings.save() }
+            }
+
+            SliderRow {
+                width: parent.width
+                label: "Panel opacity"
+                value: settings ? settings.panelOpacity * 100 : 97
+                minimum: 35
+                maximum: 100
+                step: 1
+                suffix: "%"
+                settings: settingsPanel.settings
+                onChanged: newValue => { settings.panelOpacity = newValue / 100; settings.save() }
+            }
+
+            SliderRow {
+                width: parent.width
+                label: "Backdrop dim"
+                value: settings ? settings.scrimOpacity * 100 : 60
+                minimum: 10
+                maximum: 90
+                step: 1
+                suffix: "%"
+                settings: settingsPanel.settings
+                onChanged: newValue => { settings.scrimOpacity = newValue / 100; settings.save() }
+            }
+
+            TextFieldRow {
+                width: parent.width
+                label: "Font family"
+                value: settings ? settings.fontFamily : "JetBrains Mono"
+                hint: "JetBrains Mono"
+                fieldWidth: 230
+                settings: settingsPanel.settings
+                onSubmitted: newValue => settings.set("fontFamily", newValue)
+            }
+
+            SliderRow {
+                width: parent.width
+                label: "Font scale"
+                value: settings ? settings.fontScale : 1
+                minimum: 0.8
+                maximum: 1.5
+                step: 0.05
+                integer: false
+                settings: settingsPanel.settings
+                onChanged: newValue => { settings.fontScale = newValue; settings.save() }
+            }
+
+            StepperRow {
+                width: parent.width
+                label: "Panel padding"
+                value: settings ? settings.panelPadding : 14
+                minimum: 6
+                maximum: 28
+                step: 2
+                settings: settingsPanel.settings
+                onChanged: newValue => { settings.panelPadding = newValue; settings.save() }
+            }
+
+            // ------------------------------------------------------- BAR & TOOLTIPS
+            SectionHeader {
+                width: parent.width
+                label: "BAR & TOOLTIPS"
+                settings: settingsPanel.settings
             }
 
             StepperRow {
@@ -108,13 +313,144 @@ Modal {
 
             StepperRow {
                 width: parent.width
-                label: "Bar opacity (%)"
-                value: settings ? Math.round(settings.barOpacity * 100) : 88
-                minimum: 40
-                maximum: 100
-                step: 4
+                label: "Bar margin"
+                value: settings ? settings.barMargin : 8
+                minimum: 0
+                maximum: 24
+                step: 2
                 settings: settingsPanel.settings
-                onChanged: newValue => { settings.barOpacity = newValue / 100; settings.save() }
+                onChanged: newValue => { settings.barMargin = newValue; settings.save() }
+            }
+
+            StepperRow {
+                width: parent.width
+                label: "Widget spacing"
+                value: settings ? settings.barSpacing : 10
+                minimum: 4
+                maximum: 24
+                step: 2
+                settings: settingsPanel.settings
+                onChanged: newValue => { settings.barSpacing = newValue; settings.save() }
+            }
+
+            StepperRow {
+                width: parent.width
+                label: "Workspace button width"
+                value: settings ? settings.workspaceWidth : 30
+                minimum: 12
+                maximum: 60
+                step: 2
+                settings: settingsPanel.settings
+                onChanged: newValue => { settings.workspaceWidth = newValue; settings.save() }
+            }
+
+            Rectangle {
+                width: parent.width
+                height: 42
+                radius: settings ? Math.max(6, settings.cornerRadius - 4) : 8
+                color: settings ? settings.bg : "#0a1424"
+                border.width: 1
+                border.color: settings ? settings.border : "#22558f"
+
+                Row {
+                    anchors {
+                        fill: parent
+                        margins: 8
+                    }
+                    spacing: 4
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 60
+                        text: "BAR SIDE"
+                        color: settings ? settings.text : "#efe5c6"
+                        font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                        font.pixelSize: Math.max(7, Math.round(11 * (settings ? settings.fontScale : 1)))
+                    }
+
+                    UiButton {
+                        width: (parent.width - 60 - 4) / 2
+                        compact: true
+                        label: "TOP"
+                        active: settings && settings.barPosition === "top"
+                        settings: settingsPanel.settings
+                        onClicked: { settings.barPosition = "top"; settings.save() }
+                    }
+                    UiButton {
+                        width: (parent.width - 60 - 4) / 2
+                        compact: true
+                        label: "BOTTOM"
+                        active: settings && settings.barPosition === "bottom"
+                        settings: settingsPanel.settings
+                        onClicked: { settings.barPosition = "bottom"; settings.save() }
+                    }
+                }
+            }
+
+            ToggleRow {
+                width: parent.width
+                label: "Show logo"
+                checked: settings ? settings.showLogo : true
+                settings: settingsPanel.settings
+                onToggled: { settings.showLogo = !settings.showLogo; settings.save() }
+            }
+
+            ToggleRow {
+                width: parent.width
+                label: "Show audio"
+                checked: settings ? settings.showAudio : true
+                settings: settingsPanel.settings
+                onToggled: { settings.showAudio = !settings.showAudio; settings.save() }
+            }
+
+            ToggleRow {
+                width: parent.width
+                label: "Show notifications"
+                checked: settings ? settings.showNotifications : true
+                settings: settingsPanel.settings
+                onToggled: { settings.showNotifications = !settings.showNotifications; settings.save() }
+            }
+
+            ToggleRow {
+                width: parent.width
+                label: "Show clock"
+                checked: settings ? settings.showClock : true
+                settings: settingsPanel.settings
+                onToggled: { settings.showClock = !settings.showClock; settings.save() }
+            }
+
+            ToggleRow {
+                width: parent.width
+                label: "Show settings gear"
+                checked: settings ? settings.showGear : true
+                settings: settingsPanel.settings
+                onToggled: { settings.showGear = !settings.showGear; settings.save() }
+            }
+
+            ToggleRow {
+                width: parent.width
+                label: "Show tooltips"
+                checked: settings ? settings.showTooltips : true
+                settings: settingsPanel.settings
+                onToggled: { settings.showTooltips = !settings.showTooltips; settings.save() }
+            }
+
+            StepperRow {
+                width: parent.width
+                label: "Tooltip delay (ms)"
+                value: settings ? settings.tooltipDelay : 0
+                minimum: 0
+                maximum: 1000
+                step: 50
+                settings: settingsPanel.settings
+                onChanged: newValue => { settings.tooltipDelay = newValue; settings.save() }
+            }
+
+            // ----------------------------------------------------------- BEHAVIOUR
+            SectionHeader {
+                width: parent.width
+                label: "BEHAVIOUR"
+                settings: settingsPanel.settings
             }
 
             StepperRow {
@@ -128,13 +464,14 @@ Modal {
                 onChanged: newValue => { settings.launcherColumns = newValue; settings.save() }
             }
 
-            StepperRow {
+            SliderRow {
                 width: parent.width
-                label: "Popup timeout (ms)"
+                label: "Notification timeout"
                 value: settings ? settings.popupTimeout : 5000
                 minimum: 1500
                 maximum: 15000
                 step: 500
+                suffix: "ms"
                 settings: settingsPanel.settings
                 onChanged: newValue => { settings.popupTimeout = newValue; settings.save() }
             }
@@ -187,6 +524,36 @@ Modal {
                 onToggled: { settings.animate = !settings.animate; settings.save() }
             }
 
+            SliderRow {
+                width: parent.width
+                label: "Animation speed"
+                value: settings ? settings.animationSpeed : 1
+                minimum: 0.25
+                maximum: 3
+                step: 0.25
+                integer: false
+                settings: settingsPanel.settings
+                onChanged: newValue => { settings.animationSpeed = newValue; settings.save() }
+            }
+
+            StepperRow {
+                width: parent.width
+                label: "Volume step (%)"
+                value: settings ? settings.volumeStep : 5
+                minimum: 1
+                maximum: 20
+                step: 1
+                settings: settingsPanel.settings
+                onChanged: newValue => { settings.volumeStep = newValue; settings.save() }
+            }
+
+            // -------------------------------------------------------- INTEGRATIONS
+            SectionHeader {
+                width: parent.width
+                label: "INTEGRATIONS"
+                settings: settingsPanel.settings
+            }
+
             ToggleRow {
                 width: parent.width
                 label: "Show weather"
@@ -206,14 +573,6 @@ Modal {
                 }
             }
 
-            ToggleRow {
-                width: parent.width
-                label: "Show system stats"
-                checked: settings ? settings.showSysStats : true
-                settings: settingsPanel.settings
-                onToggled: { settings.showSysStats = !settings.showSysStats; settings.save() }
-            }
-
             StepperRow {
                 width: parent.width
                 label: "Weather refresh (min)"
@@ -223,6 +582,34 @@ Modal {
                 step: 1
                 settings: settingsPanel.settings
                 onChanged: newValue => { settings.weatherRefresh = newValue; settings.save() }
+            }
+
+            TextFieldRow {
+                width: parent.width
+                label: "Latitude"
+                value: settings ? String(settings.weatherLat) : "42.03339"
+                hint: "-90 to 90"
+                fieldWidth: 160
+                settings: settingsPanel.settings
+                onSubmitted: newValue => settings.set("weatherLat", newValue)
+            }
+
+            TextFieldRow {
+                width: parent.width
+                label: "Longitude"
+                value: settings ? String(settings.weatherLon) : "-82.91654"
+                hint: "-180 to 180"
+                fieldWidth: 160
+                settings: settingsPanel.settings
+                onSubmitted: newValue => settings.set("weatherLon", newValue)
+            }
+
+            ToggleRow {
+                width: parent.width
+                label: "Show system stats"
+                checked: settings ? settings.showSysStats : true
+                settings: settingsPanel.settings
+                onToggled: { settings.showSysStats = !settings.showSysStats; settings.save() }
             }
 
             ToggleRow {
@@ -244,38 +631,26 @@ Modal {
                 onChanged: newValue => { settings.wallpaperSlideshowMinutes = newValue; settings.save() }
             }
 
-            Rectangle {
-                width: parent.width
-                implicitHeight: locText.implicitHeight + 16
-                radius: settings ? Math.max(6, settings.cornerRadius - 4) : 8
-                color: settings ? settings.bg : "#0a1424"
-                border.width: 1
-                border.color: settings ? settings.border : "#22558f"
-
-                Text {
-                    id: locText
-                    anchors {
-                        fill: parent
-                        margins: 8
-                    }
-                    text: "WEATHER LOCATION\n" +
-                          "Lat " + (settings ? settings.weatherLat.toFixed(4) : "42.3314") +
-                          "  Lon " + (settings ? settings.weatherLon.toFixed(4) : "-83.0458") + "\n" +
-                          "qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis settingsSet weatherLat 42.3314\n" +
-                          "qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis settingsSet weatherLon -83.0458\n" +
-                          "Then call tardis reloadShell to refresh immediately."
-                    color: settings ? settings.muted : "#9aa8c0"
-                    font.family: "JetBrains Mono"
-                    font.pixelSize: 10
-                    wrapMode: Text.Wrap
-                }
-            }
-
             UiButton {
                 width: parent.width
                 label: "NEXT WALLPAPER"
                 settings: settingsPanel.settings
                 onClicked: shell.nextWallpaper()
+            }
+
+            // --------------------------------------------------------------- PANEL
+            SectionHeader {
+                width: parent.width
+                label: "PANEL"
+                settings: settingsPanel.settings
+            }
+
+            ToggleRow {
+                width: parent.width
+                label: "Live preview (see the bar change)"
+                checked: shell ? shell.settingsPreview : false
+                settings: settingsPanel.settings
+                onToggled: shell.settingsPreview = !shell.settingsPreview
             }
 
             UiButton {
@@ -301,12 +676,12 @@ Modal {
                     }
                     text: "CLI CONFIG\n" +
                           "qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis settingsList\n" +
-                          "qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis settingsGet barHeight\n" +
-                          "qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis settingsSet barHeight 40\n" +
+                          "qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis settingsSet theme nord\n" +
+                          "qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis settingsSet barPosition bottom\n" +
                           "qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis settingsReset"
                     color: settings ? settings.muted : "#9aa8c0"
-                    font.family: "JetBrains Mono"
-                    font.pixelSize: 10
+                    font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                    font.pixelSize: Math.max(7, Math.round(10 * (settings ? settings.fontScale : 1)))
                     wrapMode: Text.Wrap
                 }
             }

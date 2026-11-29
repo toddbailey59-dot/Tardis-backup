@@ -22,8 +22,8 @@ Rectangle {
         }
         text: row.label
         color: settings ? settings.text : "#efe5c6"
-        font.family: "JetBrains Mono"
-        font.pixelSize: 12
+        font.family: settings ? settings.fontFamily : "JetBrains Mono"
+        font.pixelSize: Math.max(7, Math.round(12 * (settings ? settings.fontScale : 1)))
     }
 
     Row {
@@ -44,7 +44,7 @@ Rectangle {
                 anchors.centerIn: parent
                 text: "−"
                 color: settings ? settings.text : "#efe5c6"
-                font.pixelSize: 14
+                font.pixelSize: Math.max(7, Math.round(14 * (settings ? settings.fontScale : 1)))
             }
             MouseArea {
                 anchors.fill: parent
@@ -57,8 +57,8 @@ Rectangle {
             width: 48
             text: String(row.value)
             color: settings ? settings.cream : "#efe5c6"
-            font.family: "JetBrains Mono"
-            font.pixelSize: 12
+            font.family: settings ? settings.fontFamily : "JetBrains Mono"
+            font.pixelSize: Math.max(7, Math.round(12 * (settings ? settings.fontScale : 1)))
             horizontalAlignment: Text.AlignHCenter
             anchors.verticalCenter: parent.verticalCenter
         }
@@ -74,7 +74,7 @@ Rectangle {
                 anchors.centerIn: parent
                 text: "+"
                 color: settings ? settings.text : "#efe5c6"
-                font.pixelSize: 14
+                font.pixelSize: Math.max(7, Math.round(14 * (settings ? settings.fontScale : 1)))
             }
             MouseArea {
                 anchors.fill: parent

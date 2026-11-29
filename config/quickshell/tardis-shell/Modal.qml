@@ -10,6 +10,7 @@ PanelWindow {
     property string title: ""
     property int cardWidth: 640
     property int cardHeight: 480
+    property real scrimOpacity: settings ? settings.scrimOpacity : 0.6
 
     signal closeRequested()
 
@@ -38,7 +39,7 @@ PanelWindow {
 
     Rectangle {
         anchors.fill: parent
-        color: "#9a020817"
+        color: Qt.rgba(2 / 255, 8 / 255, 23 / 255, modal.scrimOpacity)
 
         MouseArea {
             anchors.fill: parent
@@ -84,8 +85,8 @@ PanelWindow {
                 }
                 text: modal.title
                 color: modal.settings ? modal.settings.accentColor : "#e5b64c"
-                font.family: "JetBrains Mono"
-                font.pixelSize: 14
+                font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                font.pixelSize: Math.max(7, Math.round(14 * (settings ? settings.fontScale : 1)))
                 font.bold: true
                 font.letterSpacing: 2
             }
@@ -105,7 +106,7 @@ PanelWindow {
                     anchors.centerIn: parent
                     text: "×"
                     color: modal.settings ? modal.settings.text : "#efe5c6"
-                    font.pixelSize: 18
+                    font.pixelSize: Math.max(7, Math.round(18 * (settings ? settings.fontScale : 1)))
                 }
 
                 MouseArea {
@@ -123,7 +124,7 @@ PanelWindow {
                 left: parent.left
                 right: parent.right
                 bottom: parent.bottom
-                margins: 14
+                margins: modal.settings ? modal.settings.panelPadding : 14
             }
         }
     }

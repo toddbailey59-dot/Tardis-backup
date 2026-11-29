@@ -38,8 +38,8 @@ Modal {
                 }
                 text: "TARDIS AI console. Type a prompt, or launch a full OpenCode session.\nSUPER+G opens the floating terminal session directly."
                 color: settings ? settings.muted : "#9aa8c0"
-                font.family: "JetBrains Mono"
-                font.pixelSize: 11
+                font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                font.pixelSize: Math.max(7, Math.round(11 * (settings ? settings.fontScale : 1)))
                 wrapMode: Text.Wrap
             }
         }
@@ -60,8 +60,8 @@ Modal {
                 placeholderText: "Ask OpenCode…"
                 color: settings ? settings.text : "#efe5c6"
                 placeholderTextColor: settings ? settings.muted : "#9aa8c0"
-                font.family: "JetBrains Mono"
-                font.pixelSize: 12
+                font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                font.pixelSize: Math.max(7, Math.round(12 * (settings ? settings.fontScale : 1)))
                 background: Item {}
 
                 Keys.onPressed: event => {
@@ -119,8 +119,8 @@ Modal {
             width: parent.width
             text: "Prompts launch in a kitty window with class 'ai'."
             color: settings ? settings.muted : "#9aa8c0"
-            font.family: "JetBrains Mono"
-            font.pixelSize: 10
+            font.family: settings ? settings.fontFamily : "JetBrains Mono"
+            font.pixelSize: Math.max(7, Math.round(10 * (settings ? settings.fontScale : 1)))
             horizontalAlignment: Text.AlignHCenter
         }
     }

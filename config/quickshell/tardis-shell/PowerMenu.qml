@@ -59,8 +59,8 @@ Modal {
             width: parent.width
             text: "ESC or click outside to cancel"
             color: settings ? settings.muted : "#9aa8c0"
-            font.family: "JetBrains Mono"
-            font.pixelSize: 10
+            font.family: settings ? settings.fontFamily : "JetBrains Mono"
+            font.pixelSize: Math.max(7, Math.round(10 * (settings ? settings.fontScale : 1)))
             horizontalAlignment: Text.AlignHCenter
         }
     }

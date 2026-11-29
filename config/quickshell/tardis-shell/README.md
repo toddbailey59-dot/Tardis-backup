@@ -52,10 +52,25 @@ icons are complete and consistent. To install or refresh them:
 The icon theme data is large and is not stored in the git backup; the installer
 script and Qt appearance config are.
 
+## Bar icons
+
+The top bar uses a live `iconStyle` setting:
+
+- `papirus` (default): full-colour icons from the system icon theme, including
+  weather, volume, notifications, the gear and the logo.
+- `glyph`: the original monochrome unicode symbols (`◈`, `☀`, `◖`, `●`, `⚙`).
+- `emoji`: Noto Color Emoji equivalents (`🛸`, `☀️`, `🔊`, `🔔`, `⚙️`).
+
+Switch instantly from the APPEARANCE section of the settings panel, or with
+`settingsSet iconStyle glyph|papirus|emoji`. `BarIcon.qml` renders all three
+styles, so the rest of the bar keeps the same tooltips and click behaviour.
+
 ## Settings
 
-GUI: click the gear in the top bar, or use the `SETTINGS` button in quick
-settings.
+GUI: click the gear in the bar, or use the `SETTINGS` button in quick settings.
+The panel is grouped into APPEARANCE, BAR & TOOLTIPS, BEHAVIOUR, INTEGRATIONS and
+PANEL. Sliders and text fields commit on change/Enter. Enable **Live preview** to
+fade the backdrop so you can watch the bar change while editing.
 
 CLI:
 
@@ -66,21 +81,37 @@ qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis settingsSet b
 qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis settingsReset
 ```
 
-Settings are stored in `settings.json` next to this README. Available keys:
-`accent`, `barHeight`, `cornerRadius`, `barOpacity`, `launcherColumns`,
-`popupTimeout`, `clock24h`, `clockSeconds`, `showWindowTitle`,
-`showWorkspaceNumbers`, `dnd`, `animate`, `showSysStats`, `showWeather`,
-`weatherLat`, `weatherLon`, `weatherUnit`, `weatherRefresh`,
-`wallpaperSlideshow`, `wallpaperSlideshowMinutes`.
+Settings are stored in `settings.json` next to this README and are applied
+immediately. Available keys:
 
-Weather is set to Harrow, Ontario (`42.03339, -82.91654`) in °C. Change it with:
+- **Appearance**: `accent` (`blue`/`gold`/`green`/`red`), `accentCustom`
+  (`#rrggbb` or `#rrggbbaa`, overrides `accent`), `theme` (`tardis`/`midnight`/
+  `ember`/`nord`), `iconStyle` (`glyph`/`papirus`/`emoji`), `barOpacity`,
+  `panelOpacity`, `scrimOpacity`, `fontFamily`, `fontScale`, `panelPadding`
+- **Bar and tooltips**: `barHeight`, `cornerRadius`, `barMargin`, `barSpacing`,
+  `workspaceWidth`, `barPosition` (`top`/`bottom`), `showLogo`, `showAudio`,
+  `showNotifications`, `showClock`, `showGear`, `showTooltips`, `tooltipDelay`,
+  `animationSpeed`, `volumeStep`
+- **Behaviour**: `launcherColumns`, `popupTimeout`, `clock24h`, `clockSeconds`,
+  `showWindowTitle`, `showWorkspaceNumbers`, `dnd`, `animate`
+- **Integrations**: `showSysStats`, `showWeather`, `weatherLat`, `weatherLon`,
+  `weatherUnit` (`C`/`F`), `weatherRefresh`, `wallpaperSlideshow`,
+  `wallpaperSlideshowMinutes`
+
+Examples:
 
 ```sh
-qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis settingsSet weatherLat 42.03339
-qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis settingsSet weatherLon -82.91654
-qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis settingsSet weatherUnit C
-qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis reloadShell
+qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis settingsSet theme nord
+qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis settingsSet iconStyle papirus
+qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis settingsSet barPosition bottom
+qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis settingsSet accentCustom '#7dd3fc'
+qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis settingsSet fontScale 1.1
+qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis previewSettings true
 ```
+
+Weather is set to Harrow, Ontario (`42.03339, -82.91654`) in °C. Change it from
+the settings panel or with `settingsSet weatherLat` / `settingsSet weatherLon` /
+`settingsSet weatherUnit`; the refresh happens automatically, no reload needed.
 
 Weather comes from Open-Meteo (no API key). System stats are read from
 `/proc/loadavg`, `free`, and hwmon/thermal sysfs nodes.
@@ -100,6 +131,7 @@ qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis overviewCycle
 qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis overviewCycleBack
 qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis closeOverlays
 qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis reloadShell
+qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis previewSettings true
 qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis statsInfo
 qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis statsRefresh
 qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis wallpaperNext

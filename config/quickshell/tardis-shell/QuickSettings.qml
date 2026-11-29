@@ -13,8 +13,8 @@ PanelWindow {
         right: true
     }
     margins {
-        top: settings.barHeight + 20
-        right: 8
+        top: settings.barPosition === "bottom" ? 8 : settings.barHeight + settings.barMargin + 12
+        right: settings.barMargin
     }
     implicitWidth: 340
     implicitHeight: 430
@@ -38,22 +38,22 @@ PanelWindow {
         focus: true
         radius: settings.cornerRadius
         color: settings.panel
-        opacity: 0.97
+        opacity: settings.panelOpacity
         border.width: 2
         border.color: settings.border
 
         Column {
             anchors {
                 fill: parent
-                margins: 14
+                margins: settings.panelPadding
             }
             spacing: 12
 
             Text {
                 text: "QUICK SETTINGS"
                 color: settings.accentColor
-                font.family: "JetBrains Mono"
-                font.pixelSize: 13
+                font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                font.pixelSize: Math.max(7, Math.round(13 * (settings ? settings.fontScale : 1)))
                 font.bold: true
                 font.letterSpacing: 2
             }
@@ -77,8 +77,8 @@ PanelWindow {
                         width: parent.width
                         text: audio.name
                         color: settings.text
-                        font.family: "JetBrains Mono"
-                        font.pixelSize: 10
+                        font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                        font.pixelSize: Math.max(7, Math.round(10 * (settings ? settings.fontScale : 1)))
                         elide: Text.ElideRight
                     }
 
@@ -91,7 +91,7 @@ PanelWindow {
                             compact: true
                             label: "−"
                             settings: quick.settings
-                            onClicked: audio.setVolume(audio.volume - 0.05)
+                            onClicked: audio.setVolume(Math.max(0, Math.round(audio.volume * 100 - settings.volumeStep) / 100))
                         }
 
                         Rectangle {
@@ -118,8 +118,8 @@ PanelWindow {
                                 anchors.centerIn: parent
                                 text: audio.muted ? "MUTED" : Math.round(audio.volume * 100) + "%"
                                 color: settings.cream
-                                font.family: "JetBrains Mono"
-                                font.pixelSize: 11
+                                font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                                font.pixelSize: Math.max(7, Math.round(11 * (settings ? settings.fontScale : 1)))
                                 font.bold: true
                             }
                         }
@@ -129,7 +129,7 @@ PanelWindow {
                             compact: true
                             label: "+"
                             settings: quick.settings
-                            onClicked: audio.setVolume(audio.volume + 0.05)
+                            onClicked: audio.setVolume(Math.min(1, Math.round(audio.volume * 100 + settings.volumeStep) / 100))
                         }
 
                         UiButton {
@@ -204,8 +204,8 @@ PanelWindow {
                 width: parent.width
                 text: "TARDIS SHELL // " + Qt.formatTime(shell.now, "HH:mm:ss")
                 color: settings.muted
-                font.family: "JetBrains Mono"
-                font.pixelSize: 9
+                font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                font.pixelSize: Math.max(7, Math.round(9 * (settings ? settings.fontScale : 1)))
                 horizontalAlignment: Text.AlignHCenter
             }
         }

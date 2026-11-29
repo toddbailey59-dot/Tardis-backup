@@ -24,8 +24,8 @@ Rectangle {
         anchors.centerIn: parent
         text: button.label
         color: active && settings ? settings.bg : (settings ? settings.text : "#efe5c6")
-        font.family: "JetBrains Mono"
-        font.pixelSize: compact ? 11 : 13
+        font.family: settings ? settings.fontFamily : "JetBrains Mono"
+        font.pixelSize: Math.max(7, Math.round((compact ? 11 : 13) * (settings ? settings.fontScale : 1)))
         font.bold: active
         elide: Text.ElideRight
     }

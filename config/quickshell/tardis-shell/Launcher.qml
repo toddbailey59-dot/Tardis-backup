@@ -59,8 +59,8 @@ Modal {
                 placeholderText: "Search applications…"
                 color: settings ? settings.text : "#efe5c6"
                 placeholderTextColor: settings ? settings.muted : "#9aa8c0"
-                font.family: "JetBrains Mono"
-                font.pixelSize: 13
+                font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                font.pixelSize: Math.max(7, Math.round(13 * (settings ? settings.fontScale : 1)))
                 background: Item {}
 
                 Keys.onPressed: event => {
@@ -82,8 +82,8 @@ Modal {
             width: parent.width
             text: filteredApps.length + " results"
             color: settings ? settings.muted : "#9aa8c0"
-            font.family: "JetBrains Mono"
-            font.pixelSize: 10
+            font.family: settings ? settings.fontFamily : "JetBrains Mono"
+            font.pixelSize: Math.max(7, Math.round(10 * (settings ? settings.fontScale : 1)))
         }
 
         Flickable {
@@ -132,8 +132,8 @@ Modal {
                                 width: parent.width
                                 text: modelData.name || modelData.id || "Application"
                                 color: selected && settings ? settings.bg : (settings ? settings.text : "#efe5c6")
-                                font.family: "JetBrains Mono"
-                                font.pixelSize: 10
+                                font.family: settings ? settings.fontFamily : "JetBrains Mono"
+                                font.pixelSize: Math.max(7, Math.round(10 * (settings ? settings.fontScale : 1)))
                                 elide: Text.ElideRight
                                 horizontalAlignment: Text.AlignHCenter
                             }
