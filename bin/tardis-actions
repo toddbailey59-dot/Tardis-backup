@@ -93,7 +93,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     email = sub.add_parser("open-email", help="Open webmail in the default browser")
-    email.add_argument("service", nargs="?", default="gmail", help="gmail, hotmail, or all")
+    email.add_argument("service", nargs="?", default="all", help="gmail, hotmail, or all (default: all)")
 
     sub.add_parser("open-calendar", help="Open the local TARDIS calendar")
 

@@ -19,7 +19,7 @@ TOOLS = [
                     "type": "string",
                     "description": "gmail, hotmail, or all",
                     "enum": ["gmail", "hotmail", "outlook", "all"],
-                    "default": "gmail",
+                    "default": "all",
                 }
             },
             "additionalProperties": False,

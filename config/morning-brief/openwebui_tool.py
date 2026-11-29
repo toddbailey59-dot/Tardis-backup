@@ -128,7 +128,7 @@ class Tools:
 
     def open_email(
         self,
-        service: str = Field("gmail", description="gmail, hotmail, or all."),
+        service: str = Field("all", description="gmail, hotmail, or all."),
     ) -> str:
         """Open Gmail, Hotmail, or both in the default browser."""
         return _run([ACTIONS, "open-email", service])
