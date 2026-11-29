@@ -100,6 +100,8 @@ API and exposes:
 - `open_email`
 - `open_calendar`
 - `push_backups`
+- `suggest_movie`
+- `find_on_youtube`
 
 Example prompts in Open WebUI:
 
@@ -113,9 +115,14 @@ Example prompts in Open WebUI:
 
 > Push my backups.
 
+> Suggest a good sci-fi movie to watch.
+
+> Something cyberpunk — then find its trailer on YouTube.
+
 The same actions are available in OpenCode as MCP tools (`tardis_open_email`,
-`tardis_open_calendar`, `tardis_push_backups`), in the JARVIS panel buttons, and
-through the shared CLI:
+`tardis_open_calendar`, `tardis_push_backups`, `tardis_suggest_movie`,
+`tardis_find_on_youtube`), in the JARVIS panel buttons, and through the shared
+CLI:
 
 ```sh
 ~/.local/bin/tardis-actions open-email gmail
@@ -123,7 +130,15 @@ through the shared CLI:
 ~/.local/bin/tardis-actions open-email all
 ~/.local/bin/tardis-actions open-calendar
 ~/.local/bin/tardis-actions push-backups "Before the next jump"
+~/.local/bin/tardis-actions suggest-movie
+~/.local/bin/tardis-actions suggest-movie "space, cerebral"
+~/.local/bin/tardis-actions find-on-youtube "arrival 2016 trailer"
 ```
+
+`suggest-movie` picks from a local curated list, so it works offline. Its JSON
+includes a `youtube_query` you can pass straight to `find-on-youtube`. Useful
+moods: `action`, `cerebral`, `space`, `cyberpunk`, `ai`, `time travel`, `horror`,
+`dystopian`, `first contact`, `classic`, `fun`, `emotional`, `mind-bending`.
 
 Tool calls work because `local-ai-proxy` normalizes the local model's JSON tool
 requests into OpenAI-style `tool_calls`. See `~/AI/local-ai/README.md`.

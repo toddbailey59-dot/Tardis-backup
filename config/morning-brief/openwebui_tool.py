@@ -1,4 +1,4 @@
-"""Open WebUI tool: TARDIS morning brief, agenda, calendar, and voice."""
+"""Open WebUI tool: TARDIS brief, calendar, voice, email, backups, movies, and YouTube."""
 from __future__ import annotations
 
 import subprocess
@@ -143,3 +143,17 @@ class Tools:
     ) -> str:
         """Commit and push the TARDIS backup repo to all configured remotes."""
         return _run([ACTIONS, "push-backups", message], timeout=900)
+
+    def suggest_movie(
+        self,
+        mood: str = Field("", description="Optional genre or mood, e.g. 'space', 'cyberpunk', 'action', 'mind-bending'."),
+    ) -> str:
+        """Suggest a good science-fiction movie to watch. Use when the user asks what sci-fi film to watch."""
+        return _run([ACTIONS, "suggest-movie", mood])
+
+    def find_on_youtube(
+        self,
+        query: str = Field(..., description="What to find on YouTube."),
+    ) -> str:
+        """Search YouTube and open the results in the default browser. Use when the user asks to find or watch something on YouTube."""
+        return _run([ACTIONS, "find-on-youtube", query])

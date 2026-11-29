@@ -45,6 +45,33 @@ TOOLS = [
             "additionalProperties": False,
         },
     },
+    {
+        "name": "suggest_movie",
+        "description": "Suggest a good science-fiction movie to watch, with a short reason and a YouTube trailer search query.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "mood": {
+                    "type": "string",
+                    "description": "Optional genre or mood, e.g. 'space', 'cyberpunk', 'action', 'mind-bending'.",
+                    "default": "",
+                }
+            },
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "find_on_youtube",
+        "description": "Search YouTube and open the results in the default browser.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string", "description": "What to find on YouTube."}
+            },
+            "required": ["query"],
+            "additionalProperties": False,
+        },
+    },
 ]
 
 
@@ -62,9 +89,11 @@ def error(msg_id, code: int, message: str) -> None:
 
 def call_action(name: str, arguments: dict) -> dict:
     mapping = {
-        "open_email": [ACTIONS, "open-email", str(arguments.get("service", "gmail"))],
+        "open_email": [ACTIONS, "open-email", str(arguments.get("service", "all"))],
         "open_calendar": [ACTIONS, "open-calendar"],
         "push_backups": [ACTIONS, "push-backups", str(arguments.get("message", ""))],
+        "suggest_movie": [ACTIONS, "suggest-movie", str(arguments.get("mood", ""))],
+        "find_on_youtube": [ACTIONS, "find-on-youtube", str(arguments.get("query", ""))],
     }
     if name not in mapping:
         return {"content": [{"type": "text", "text": f"Unknown tool: {name}"}], "isError": True}

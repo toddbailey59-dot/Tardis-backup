@@ -141,6 +141,8 @@ qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis openEmail gma
 qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis openEmail hotmail
 qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis openCalendar
 qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis pushBackups
+qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis suggestMovie cyberpunk
+qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis findOnYoutube "arrival 2016 trailer"
 ```
 
 The assistant actions also live in `~/.local/bin/tardis-actions`, the JARVIS

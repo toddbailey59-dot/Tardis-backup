@@ -35,7 +35,7 @@ QtObject {
                    " / " + shell.settings.wallpaperSlideshowMinutes + " min"
         }
         function openEmail(service: string): string {
-            shell.run(["/home/doctor/.local/bin/tardis-actions", "open-email", service || "gmail"])
+            shell.run(["/home/doctor/.local/bin/tardis-actions", "open-email", service || "all"])
             return "launched"
         }
         function openCalendar(): string {
@@ -45,6 +45,16 @@ QtObject {
         function pushBackups(message: string): string {
             shell.run(["/home/doctor/.local/bin/tardis-actions", "push-backups", message || ""])
             return "started"
+        }
+        function suggestMovie(mood: string): string {
+            const extra = mood ? " with a " + mood + " feel" : ""
+            shell.run(["kitty", "--class", "ai", "-e", "opencode", "--prompt",
+                       "Suggest a good sci-fi movie to watch" + extra + ". Use your TARDIS tools and explain why it is worth watching."])
+            return "launched"
+        }
+        function findOnYoutube(query: string): string {
+            shell.run(["/home/doctor/.local/bin/tardis-actions", "find-on-youtube", query])
+            return "launched"
         }
     }
 }
