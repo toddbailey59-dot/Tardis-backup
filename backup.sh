@@ -60,7 +60,7 @@ if [ -d "$SRC/bin" ]; then
 fi
 
 # Local AI wrappers and services (models, binaries, venv and WebUI data are excluded)
-for f in llama-server llama-cli llama-chat local-ai open-webui-ctl morning-brief tardis-voice tardis-calendar tardis-tool-proxy; do
+for f in llama-server llama-cli llama-chat local-ai open-webui-ctl morning-brief tardis-voice tardis-calendar tardis-tool-proxy tardis-actions; do
     cp -a "$SRC/.local/bin/$f" "$REPO/bin/" 2>/dev/null || true
 done
 for f in local-ai.service local-ai-proxy.service open-webui.service morning-brief.service morning-brief.timer tardis-calendar.service; do
@@ -71,7 +71,7 @@ cp -a "$SRC/AI/open-webui/README.md" "$REPO/docs/open-webui.md" 2>/dev/null || t
 cp -a "$SRC/AI/morning-brief/README.md" "$REPO/docs/morning-brief.md" 2>/dev/null || true
 
 # Local AI tool template and compatibility proxy (models and venvs are excluded)
-for f in tool_proxy.py; do
+for f in tool_proxy.py tardis_mcp.py; do
     cp -a "$SRC/AI/local-ai/$f" "$REPO/config/local-ai/" 2>/dev/null || true
 done
 

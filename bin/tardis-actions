@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""Shared TARDIS assistant actions: email, calendar, and backup pushes."""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+EMAIL_URLS = {
+    "gmail": "https://mail.google.com/mail/u/0/",
+    "hotmail": "https://outlook.live.com/mail/0/",
+    "outlook": "https://outlook.live.com/mail/0/",
+}
+CALENDAR_URL = "http://127.0.0.1:3010"
+BACKUP_SCRIPT = Path.home() / "tardis-backup" / "backup.sh"
+
+
+def emit(payload: dict) -> int:
+    print(json.dumps(payload, indent=2))
+    return 0 if not payload.get("error") else 1
+
+
+def launch(url: str) -> None:
+    subprocess.Popen(
+        ["xdg-open", url],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+
+
+def open_email(service: str) -> int:
+    requested = [part.strip().lower() for part in str(service).replace(",", " ").split()]
+    if not requested or "all" in requested:
+        requested = ["gmail", "hotmail"]
+    unknown = [item for item in requested if item not in EMAIL_URLS]
+    if unknown:
+        return emit({"error": f"Unknown email service: {', '.join(unknown)}. Use gmail, hotmail, or all."})
+    opened = []
+    for item in dict.fromkeys(requested):
+        launch(EMAIL_URLS[item])
+        opened.append(item)
+    return emit({"action": "open_email", "opened": opened, "status": "launched"})
+
+
+def open_calendar() -> int:
+    launch(CALENDAR_URL)
+    return emit({"action": "open_calendar", "url": CALENDAR_URL, "status": "launched"})
+
+
+def push_backups(message: str = "") -> int:
+    if not BACKUP_SCRIPT.exists():
+        return emit({"error": f"Backup script not found: {BACKUP_SCRIPT}"})
+    args = [str(BACKUP_SCRIPT)]
+    if message.strip():
+        args += [message.strip()]
+    args.append("--push")
+    env = os.environ.copy()
+    env["GIT_TERMINAL_PROMPT"] = "0"
+    try:
+        result = subprocess.run(
+            args,
+            capture_output=True,
+            text=True,
+            timeout=900,
+            check=False,
+            env=env,
+        )
+    except subprocess.TimeoutExpired:
+        return emit({"error": "Backup push timed out after 900 seconds"})
+    output = (result.stdout + result.stderr).strip()
+    if result.returncode != 0:
+        return emit({
+            "action": "push_backups",
+            "status": "failed",
+            "exit_code": result.returncode,
+            "output": output[-4000:],
+            "error": "Backup push failed",
+        })
+    return emit({
+        "action": "push_backups",
+        "status": "pushed",
+        "exit_code": 0,
+        "output": output[-4000:],
+    })
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="TARDIS assistant actions")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    email = sub.add_parser("open-email", help="Open webmail in the default browser")
+    email.add_argument("service", nargs="?", default="gmail", help="gmail, hotmail, or all")
+
+    sub.add_parser("open-calendar", help="Open the local TARDIS calendar")
+
+    push = sub.add_parser("push-backups", help="Commit and push the TARDIS backup repo")
+    push.add_argument("message", nargs="?", default="", help="Optional commit message")
+    return parser
+
+
+def main() -> int:
+    args = build_parser().parse_args()
+    if args.command == "open-email":
+        return open_email(args.service)
+    if args.command == "open-calendar":
+        return open_calendar()
+    if args.command == "push-backups":
+        return push_backups(args.message)
+    return emit({"error": "Unknown command"})
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
