@@ -72,15 +72,11 @@ or press `SUPER + O`.
 
 ### Authentication
 
-The service is configured with `WEBUI_AUTH=false`. Open WebUI auto-creates and
-auto-signs-in a local admin account:
-
-```text
-admin@localhost / admin
-```
-
-Normally you should land straight in the chat UI. If you ever see a login page,
-use those credentials.
+The service is configured with `WEBUI_AUTH=true` and uses a secret stored in
+`~/.config/open-webui/webui.env` (loaded by the systemd user unit). Existing
+installs already have the `admin@localhost` account; sign in with that account's
+password (the auto-created default was `admin`). Fresh installs prompt to create
+an admin account on first visit.
 
 The default and pinned model are set to `qwen2.5-coder-7b`.
 

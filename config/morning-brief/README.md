@@ -66,14 +66,21 @@ Service:
 systemctl --user status tardis-calendar.service
 ```
 
-Open it with `SUPER + C` or:
+Open it with `SUPER + ALT + C` or:
 
 ```sh
 xdg-open http://127.0.0.1:3010
 ```
 
 The app, the CLI and the AI tool all read and write the same
-`~/AI/morning-brief/reminders.json` store.
+`~/AI/morning-brief/reminders.json` store. Writes are locked and atomic, and a
+corrupt store is moved to `reminders.corrupt-*.json` instead of being silently
+reset.
+
+The web app requires a local token, generated at
+`~/.config/tardis-calendar/token` with `0600` permissions. The page embeds it
+for same-origin requests; direct API calls need the `X-TARDIS-Token` header.
+Cross-origin requests are not allowed.
 
 ## Open WebUI tool
 
@@ -81,6 +88,8 @@ The tool id is `tardis_brief`. It is created and enabled through the Open WebUI
 API and exposes:
 
 - `get_morning_brief_data`
+- `run_brief`
+- `speak_brief`
 - `add_appointment`
 - `add_reminder`
 - `list_agenda`

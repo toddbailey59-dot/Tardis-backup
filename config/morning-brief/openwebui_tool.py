@@ -23,6 +23,10 @@ def _run(args: list[str]) -> str:
     return out or "Done."
 
 
+def _tag_args(tags: str) -> list[str]:
+    return [part.strip() for part in str(tags).split(",") if part.strip()]
+
+
 class Tools:
     def __init__(self):
         pass
@@ -39,6 +43,22 @@ class Tools:
         """
         return _run([CLI, "collect", "--days", str(days)])
 
+    def run_brief(
+        self,
+        speak_it: bool = Field(False, description="Speak the generated brief aloud."),
+    ) -> str:
+        """Generate, notify, and optionally speak the full TARDIS morning brief."""
+        args = [CLI, "run"]
+        if speak_it:
+            args += ["--speak"]
+        else:
+            args += ["--no-speak"]
+        return _run(args)
+
+    def speak_brief(self) -> str:
+        """Speak the current TARDIS morning brief aloud, including stored latest.txt if generation fails."""
+        return _run([CLI, "run", "--no-notify", "--speak"])
+
     def add_appointment(
         self,
         text: str = Field(..., description="The appointment description."),
@@ -47,8 +67,8 @@ class Tools:
     ) -> str:
         """Create a calendar appointment. Use this whenever the user asks to schedule, book, or create an appointment."""
         args = [CLI, "add", text, "--kind", "appointment", "--due", due]
-        if tags:
-            args += ["--tag", tags]
+        for tag in _tag_args(tags):
+            args += ["--tag", tag]
         return _run(args)
 
     def add_reminder(
@@ -61,8 +81,8 @@ class Tools:
         args = [CLI, "add", text, "--kind", "reminder"]
         if due:
             args += ["--due", due]
-        if tags:
-            args += ["--tag", tags]
+        for tag in _tag_args(tags):
+            args += ["--tag", tag]
         return _run(args)
 
     def list_agenda(

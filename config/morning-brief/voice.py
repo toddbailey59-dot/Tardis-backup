@@ -9,6 +9,7 @@ import random
 import re
 import subprocess
 import sys
+import uuid
 from pathlib import Path
 
 BASE = Path.home() / "AI" / "morning-brief"
@@ -75,7 +76,7 @@ def synthesize(text: str, output: Path | None = None) -> tuple[Path, str]:
     if not model.exists():
         raise RuntimeError(f"Voice model not found: {model}")
 
-    out = Path(output) if output else STATE_DIR / "latest.wav"
+    out = Path(output) if output else STATE_DIR / f"tardis-{uuid.uuid4().hex[:8]}.wav"
     out.parent.mkdir(parents=True, exist_ok=True)
 
     command = [
@@ -90,7 +91,14 @@ def synthesize(text: str, output: Path | None = None) -> tuple[Path, str]:
     if config and config.exists():
         command += ["--config", str(config)]
 
-    subprocess.run(command, input=spoken.encode("utf-8"), check=True)
+    try:
+        timeout = float(cfg.get("synthesize_timeout", 180))
+    except (TypeError, ValueError):
+        timeout = 180
+    try:
+        subprocess.run(command, input=spoken.encode("utf-8"), check=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(f"Piper timed out after {timeout:g}s") from None
     return out, spoken
 
 
@@ -99,13 +107,34 @@ def play(path: Path) -> None:
     player = cfg.get("player", "paplay")
     env = os.environ.copy()
     env.setdefault("PULSE_SERVER", f"unix:/run/user/{os.getuid()}/pulse/native")
-    subprocess.run([player, str(path)], env=env, check=False)
+    try:
+        timeout = float(cfg.get("play_timeout", 120))
+    except (TypeError, ValueError):
+        timeout = 120
+    try:
+        subprocess.run([player, str(path)], env=env, check=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        print(f"warning: audio playback timed out after {timeout:g}s", file=sys.stderr)
+    except Exception as exc:
+        print(f"warning: audio playback failed: {exc}", file=sys.stderr)
+
+
+def prune_wavs(keep: int = 5) -> None:
+    files = sorted(
+        STATE_DIR.glob("tardis-*.wav"),
+        key=lambda path: path.stat().st_mtime,
+        reverse=True,
+    )
+    for old in files[keep:]:
+        old.unlink(missing_ok=True)
 
 
 def speak(text: str, play_audio: bool = True, output: Path | None = None) -> dict:
     wav, spoken = synthesize(text, output)
     if play_audio:
         play(wav)
+    if output is None:
+        prune_wavs()
     return {"wav": str(wav), "spoken": spoken}
 
 

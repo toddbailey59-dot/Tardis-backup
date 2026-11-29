@@ -3,12 +3,28 @@
 from __future__ import annotations
 
 import argparse
+import hmac
 import json
+import secrets
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import brief
+
+TOKEN_PATH = Path.home() / ".config" / "tardis-calendar" / "token"
+
+
+def load_or_create_token() -> str:
+    TOKEN_PATH.parent.mkdir(parents=True, exist_ok=True)
+    if not TOKEN_PATH.exists():
+        TOKEN_PATH.write_text(secrets.token_hex(32) + "\n")
+    TOKEN_PATH.chmod(0o600)
+    return TOKEN_PATH.read_text().strip()
+
+
+TOKEN = load_or_create_token()
 
 HTML = r"""<!doctype html>
 <html lang="en">
@@ -125,6 +141,7 @@ HTML = r"""<!doctype html>
   </div>
 </div>
 <script>
+const API_TOKEN = "__API_TOKEN__";
 const DOW = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
 let events = [];
 let view = new Date();
@@ -136,7 +153,12 @@ function isoDate(d) {
   return d.getFullYear() + '-' + p(d.getMonth()+1) + '-' + p(d.getDate());
 }
 function api(path, options) {
-  return fetch(path, options).then(r => r.json());
+  options = options || {};
+  options.headers = Object.assign({}, options.headers || {}, {'X-TARDIS-Token': API_TOKEN});
+  return fetch(path, options).then(r => {
+    if (!r.ok) return r.json().catch(() => ({})).then(d => Promise.reject(new Error(d.detail || r.statusText)));
+    return r.status === 204 ? null : r.json();
+  });
 }
 function load() {
   api('/api/events?days=120&include_done=true').then(data => {
@@ -191,7 +213,8 @@ function pick(id) {
   document.getElementById('tags').value = (e.tags||[]).join(', ');
 }
 function act(id, action) {
-  api('/api/events/'+id+'/'+action, {method:'POST'}).then(load);
+  const method = action === 'remove' ? 'DELETE' : 'POST';
+  api('/api/events/'+id+'/'+action, {method:method}).then(load);
 }
 document.getElementById('prev').onclick = () => {
   view = new Date(view.getFullYear(), view.getMonth()-1, 1); render();
@@ -234,14 +257,17 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
         self.wfile.write(body)
 
     def _json(self, status: int, payload) -> None:
         self._send(status, json.dumps(payload, indent=2).encode(), "application/json")
+
+    def _authorized(self) -> bool:
+        supplied = self.headers.get("X-TARDIS-Token", "")
+        return hmac.compare_digest(supplied, TOKEN)
 
     def _body(self) -> dict:
         length = int(self.headers.get("Content-Length", 0))
@@ -257,15 +283,26 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         parsed = urlparse(self.path)
+        if parsed.path.startswith("/api/") and not self._authorized():
+            self._json(401, {"detail": "Unauthorized"})
+            return
         if parsed.path == "/":
-            self._send(200, HTML.encode(), "text/html; charset=utf-8")
+            body = HTML.replace("__API_TOKEN__", TOKEN).encode()
+            self._send(200, body, "text/html; charset=utf-8")
             return
         if parsed.path == "/api/health":
             self._json(200, {"status": True, "service": "tardis-calendar"})
             return
         if parsed.path == "/api/events":
             query = parse_qs(parsed.query)
-            days = int(query.get("days", ["60"])[0])
+            try:
+                days = int(query.get("days", ["60"])[0])
+            except ValueError:
+                self._json(400, {"detail": "days must be an integer"})
+                return
+            if days < 0 or days > 3650:
+                self._json(400, {"detail": "days must be between 0 and 3650"})
+                return
             include_done = query.get("include_done", ["false"])[0].lower() == "true"
             items = brief.list_items(days=days, include_done=include_done)
             self._json(200, {"items": [brief.item_public(item) for item in items]})
@@ -275,6 +312,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         parsed = urlparse(self.path)
         path = parsed.path
+        if path.startswith("/api/") and not self._authorized():
+            self._json(401, {"detail": "Unauthorized"})
+            return
         if path == "/api/events":
             data = self._body()
             try:
@@ -290,45 +330,52 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path.startswith("/api/events/") and path.endswith("/done"):
             item_id = path.split("/")[3]
-            store = brief.load_store()
-            item = brief.find_item(store, item_id)
-            if not item:
-                self._json(404, {"detail": "Not found"})
-                return
-            item["done"] = True
-            brief.save_store(store)
-            self._json(200, brief.item_public(item))
+            with brief.store_transaction() as store:
+                item = brief.find_item(store, item_id)
+                if not item:
+                    self._json(404, {"detail": "Not found"})
+                    return
+                item["done"] = True
+                result = brief.item_public(item)
+            self._json(200, result)
             return
         if path.startswith("/api/events/") and path.endswith("/snooze"):
             item_id = path.split("/")[3]
             data = self._body()
-            store = brief.load_store()
-            item = brief.find_item(store, item_id)
-            if not item:
-                self._json(404, {"detail": "Not found"})
-                return
             try:
-                item["due"] = brief.parse_due(data.get("when", "1h")).isoformat(timespec="seconds")
+                due_dt = brief.parse_due(data.get("when", "1h"))
             except ValueError as exc:
                 self._json(400, {"detail": str(exc)})
                 return
-            item["done"] = False
-            brief.save_store(store)
-            self._json(200, brief.item_public(item))
+            if due_dt is None:
+                self._json(400, {"detail": "snooze needs a time"})
+                return
+            with brief.store_transaction() as store:
+                item = brief.find_item(store, item_id)
+                if not item:
+                    self._json(404, {"detail": "Not found"})
+                    return
+                item["due"] = due_dt.isoformat(timespec="seconds")
+                item["done"] = False
+                result = brief.item_public(item)
+            self._json(200, result)
             return
         self._json(404, {"detail": "Not found"})
 
     def do_DELETE(self) -> None:
         parsed = urlparse(self.path)
-        if parsed.path.startswith("/api/events/"):
-            item_id = parsed.path.split("/")[3]
-            store = brief.load_store()
-            item = brief.find_item(store, item_id)
-            if not item:
-                self._json(404, {"detail": "Not found"})
-                return
-            store["items"].remove(item)
-            brief.save_store(store)
+        path = parsed.path
+        if path.startswith("/api/") and not self._authorized():
+            self._json(401, {"detail": "Unauthorized"})
+            return
+        if path.startswith("/api/events/"):
+            item_id = path.split("/")[3]
+            with brief.store_transaction() as store:
+                item = brief.find_item(store, item_id)
+                if not item:
+                    self._json(404, {"detail": "Not found"})
+                    return
+                store["items"].remove(item)
             self._json(200, {"removed": item_id})
             return
         self._json(404, {"detail": "Not found"})

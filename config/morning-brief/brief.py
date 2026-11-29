@@ -3,18 +3,22 @@
 from __future__ import annotations
 
 import argparse
+import fcntl
 import html
 import json
 import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 import uuid
+from contextlib import contextmanager
 from datetime import datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
+from zoneinfo import ZoneInfo
 
 import feedparser
 
@@ -23,6 +27,7 @@ import voice
 BASE = Path.home() / "AI" / "morning-brief"
 CONFIG_PATH = BASE / "config.json"
 STORE_PATH = BASE / "reminders.json"
+LOCK_PATH = BASE / ".reminders.lock"
 LATEST_PATH = BASE / "latest.txt"
 
 DEFAULT_CONFIG = {
@@ -85,26 +90,104 @@ def load_config() -> dict:
     return cfg
 
 
-def load_store() -> dict:
+def _quarantine_bad_store(exc: Exception) -> None:
+    """Move a corrupt store aside so the next save cannot silently wipe it."""
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    bad = BASE / f"reminders.corrupt-{stamp}.json"
+    try:
+        os.replace(STORE_PATH, bad)
+        print(f"warning: corrupt reminders store moved to {bad}: {exc}", file=sys.stderr)
+    except Exception as move_exc:
+        print(f"warning: corrupt reminders store could not be moved: {move_exc}", file=sys.stderr)
+
+
+def _read_store_unlocked() -> dict:
     if not STORE_PATH.exists():
         return {"items": []}
     try:
         data = json.loads(STORE_PATH.read_text())
-        if not isinstance(data.get("items"), list):
-            data["items"] = []
-        return data
-    except Exception:
+    except Exception as exc:
+        _quarantine_bad_store(exc)
         return {"items": []}
+    if not isinstance(data, dict) or not isinstance(data.get("items"), list):
+        _quarantine_bad_store(ValueError("store is not an object with an items list"))
+        return {"items": []}
+    return data
+
+
+def _write_store_unlocked(store: dict) -> None:
+    BASE.mkdir(parents=True, exist_ok=True)
+    tmp_name: str | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            "w", encoding="utf-8", dir=BASE, prefix=".reminders-", suffix=".tmp", delete=False
+        ) as handle:
+            tmp_name = handle.name
+            json.dump(store, handle, indent=2)
+            handle.write("\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp_name, STORE_PATH)
+        tmp_name = None
+    finally:
+        if tmp_name:
+            Path(tmp_name).unlink(missing_ok=True)
+
+
+@contextmanager
+def store_lock(exclusive: bool = True):
+    """Serialize agenda read-modify-write across CLI, WebUI, and calendar."""
+    BASE.mkdir(parents=True, exist_ok=True)
+    with LOCK_PATH.open("a+") as handle:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH)
+        try:
+            yield handle
+        finally:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+
+
+@contextmanager
+def store_transaction():
+    """Load, mutate, and atomically save the agenda under one exclusive lock."""
+    with store_lock(exclusive=True):
+        store = _read_store_unlocked()
+        try:
+            yield store
+        except Exception:
+            raise
+        else:
+            _write_store_unlocked(store)
+
+
+def load_store() -> dict:
+    with store_lock(exclusive=False):
+        return _read_store_unlocked()
 
 
 def save_store(store: dict) -> None:
-    BASE.mkdir(parents=True, exist_ok=True)
-    STORE_PATH.write_text(json.dumps(store, indent=2) + "\n")
+    with store_lock(exclusive=True):
+        _write_store_unlocked(store)
 
 
 # --------------------------------------------------------------------------
 # date helpers
 # --------------------------------------------------------------------------
+
+def configured_timezone(cfg: dict | None = None) -> ZoneInfo | None:
+    cfg = cfg or load_config()
+    name = cfg.get("location", {}).get("timezone")
+    if not name:
+        return None
+    try:
+        return ZoneInfo(str(name))
+    except Exception:
+        return None
+
+
+def now_local(cfg: dict | None = None) -> datetime:
+    tz = configured_timezone(cfg)
+    return datetime.now(tz).replace(tzinfo=None) if tz else datetime.now()
+
 
 def parse_iso(value: str | None) -> datetime | None:
     if not value:
@@ -116,16 +199,19 @@ def parse_iso(value: str | None) -> datetime | None:
 
 
 def parse_clock(text: str, base: datetime) -> datetime:
-    text = text.strip().lower().replace(" ", "")
-    pm = text.endswith("pm")
-    am = text.endswith("am")
-    if pm or am:
-        text = text[:-2]
-    if ":" in text:
-        hour_str, minute_str = text.split(":", 1)
+    raw = str(text).strip().lower().replace(" ", "")
+    pm = raw.endswith("pm")
+    if pm or raw.endswith("am"):
+        raw = raw[:-2]
+    if not raw or not re.fullmatch(r"\d{1,2}(?::\d{2})?", raw):
+        raise ValueError(f"Cannot parse time: {text}")
+    if ":" in raw:
+        hour_str, minute_str = raw.split(":", 1)
         hour, minute = int(hour_str), int(minute_str)
     else:
-        hour, minute = int(text), 0
+        hour, minute = int(raw), 0
+    if not (0 <= hour <= 23 and 0 <= minute <= 59):
+        raise ValueError(f"Time out of range: {text}")
     if hour == 12:
         hour = 0
     if pm:
@@ -133,10 +219,10 @@ def parse_clock(text: str, base: datetime) -> datetime:
     return base.replace(hour=hour, minute=minute, second=0, microsecond=0)
 
 
-def parse_due(value: str | None, now: datetime | None = None) -> datetime | None:
+def parse_due(value: str | None, now: datetime | None = None, cfg: dict | None = None) -> datetime | None:
     if not value or not str(value).strip():
         return None
-    now = now or datetime.now()
+    now = now or now_local(cfg)
     raw = str(value).strip()
     low = raw.lower()
     if low.startswith("today "):
@@ -144,17 +230,18 @@ def parse_due(value: str | None, now: datetime | None = None) -> datetime | None
     if low.startswith("tomorrow "):
         return parse_clock(raw[9:], now + timedelta(days=1))
     if low.startswith("in "):
-        parts = low[3:].split()
-        if len(parts) == 2:
-            count = int(parts[0])
-            unit = parts[1]
-            if unit.startswith("m"):
-                return now + timedelta(minutes=count)
-            if unit.startswith("h"):
-                return now + timedelta(hours=count)
-            if unit.startswith("d"):
-                return now + timedelta(days=count)
-        raise ValueError(f"Cannot parse relative time: {raw}")
+        match = re.fullmatch(r"(\d+)\s*([mhd])", low[3:].strip())
+        if not match:
+            raise ValueError(f"Cannot parse relative time: {raw}")
+        count = int(match.group(1))
+        unit = match.group(2)
+        if count > 100000:
+            raise ValueError(f"Relative time is too large: {raw}")
+        if unit == "m":
+            return now + timedelta(minutes=count)
+        if unit == "h":
+            return now + timedelta(hours=count)
+        return now + timedelta(days=count)
     parsed = parse_iso(raw)
     if parsed is None:
         raise ValueError(f"Cannot parse date/time: {raw}")
@@ -165,7 +252,7 @@ def fmt_due(value: str | None) -> str:
     dt = parse_iso(value)
     if dt is None:
         return "No date"
-    return dt.strftime("%a %b %d  %I:%M %p").replace(" 0", "  ")
+    return f"{dt:%a %b} {dt.day:2d}  {dt:%I:%M %p}"
 
 
 # --------------------------------------------------------------------------
@@ -258,11 +345,17 @@ def fetch_news(cfg: dict) -> list[dict]:
 # --------------------------------------------------------------------------
 
 def find_item(store: dict, needle: str) -> dict | None:
-    needle = needle.lower()
-    for item in store["items"]:
-        if item["id"].lower() == needle or item["id"].lower().startswith(needle):
+    needle = str(needle).strip().lower()
+    if not needle:
+        return None
+    items = store.get("items", [])
+    for item in items:
+        if str(item.get("id", "")).lower() == needle:
             return item
-    return None
+    if len(needle) < 4:
+        return None
+    matches = [item for item in items if str(item.get("id", "")).lower().startswith(needle)]
+    return matches[0] if len(matches) == 1 else None
 
 
 def add_item(text: str, kind: str, due: str | None, tags: list[str]) -> dict:
@@ -270,23 +363,28 @@ def add_item(text: str, kind: str, due: str | None, tags: list[str]) -> dict:
         raise ValueError("Text cannot be empty")
     if kind not in ("appointment", "reminder"):
         raise ValueError("Kind must be appointment or reminder")
-    store = load_store()
+    due_dt = parse_due(due)
+    normalized_tags: list[str] = []
+    tag_values = [tags] if isinstance(tags, str) else (tags or [])
+    for value in tag_values:
+        normalized_tags.extend(part.strip() for part in str(value).split(",") if part.strip())
     item = {
         "id": uuid.uuid4().hex[:8],
         "kind": kind,
         "text": text.strip(),
-        "due": parse_due(due).isoformat(timespec="seconds") if parse_due(due) else None,
-        "created": datetime.now().isoformat(timespec="seconds"),
+        "due": due_dt.isoformat(timespec="seconds") if due_dt else None,
+        "created": now_local().isoformat(timespec="seconds"),
         "done": False,
-        "tags": [tag.strip() for tag in tags if tag.strip()],
+        "tags": normalized_tags,
     }
-    store["items"].append(item)
-    save_store(store)
+    with store_transaction() as store:
+        store["items"].append(item)
     return item
 
 
 def list_items(days: int = 7, include_done: bool = False, kind: str | None = None) -> list[dict]:
-    now = datetime.now()
+    now = now_local()
+    start = now - timedelta(days=1)
     end = now + timedelta(days=days)
     result = []
     for item in load_store()["items"]:
@@ -295,8 +393,14 @@ def list_items(days: int = 7, include_done: bool = False, kind: str | None = Non
         if kind and item.get("kind") != kind:
             continue
         due = parse_iso(item.get("due"))
-        if due is None or due <= end:
-            result.append(item)
+        if due is not None:
+            if not (start <= due <= end):
+                continue
+        else:
+            created = parse_iso(item.get("created"))
+            if created is not None and created < now - timedelta(days=7):
+                continue
+        result.append(item)
     result.sort(key=lambda item: (item.get("due") or "9999", item.get("text", "")))
     return result
 
@@ -309,7 +413,7 @@ def item_public(item: dict) -> dict:
         "text": item.get("text", ""),
         "due": item.get("due"),
         "due_label": fmt_due(item.get("due")),
-        "overdue": bool(due and due < datetime.now()),
+        "overdue": bool(due and due < now_local()),
         "done": bool(item.get("done")),
         "tags": item.get("tags", []),
     }
@@ -508,7 +612,11 @@ def main() -> int:
         return 0
 
     if command == "add":
-        item = add_item(args.text, args.kind, args.due, args.tag)
+        try:
+            item = add_item(args.text, args.kind, args.due, args.tag)
+        except ValueError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
         print(json.dumps(item_public(item), indent=2))
         return 0
 
@@ -518,38 +626,45 @@ def main() -> int:
         return 0
 
     if command in ("done", "remove"):
-        store = load_store()
-        item = find_item(store, args.id)
-        if not item:
-            print(f"Item not found: {args.id}", file=sys.stderr)
-            return 1
-        if command == "done":
-            item["done"] = True
-            print(f"Done: {item['text']}")
-        else:
-            store["items"].remove(item)
-            print(f"Removed: {item['text']}")
-        save_store(store)
+        with store_transaction() as store:
+            item = find_item(store, args.id)
+            if not item:
+                print(f"Item not found: {args.id}", file=sys.stderr)
+                return 1
+            if command == "done":
+                item["done"] = True
+                print(f"Done: {item['text']}")
+            else:
+                store["items"].remove(item)
+                print(f"Removed: {item['text']}")
         return 0
 
     if command == "snooze":
-        store = load_store()
-        item = find_item(store, args.id)
-        if not item:
-            print(f"Item not found: {args.id}", file=sys.stderr)
-            return 1
-        item["due"] = parse_due(args.when).isoformat(timespec="seconds")
-        item["done"] = False
-        save_store(store)
-        print(json.dumps(item_public(item), indent=2))
+        try:
+            due_dt = parse_due(args.when)
+        except ValueError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        if due_dt is None:
+            print("error: snooze needs a time", file=sys.stderr)
+            return 2
+        with store_transaction() as store:
+            item = find_item(store, args.id)
+            if not item:
+                print(f"Item not found: {args.id}", file=sys.stderr)
+                return 1
+            item["due"] = due_dt.isoformat(timespec="seconds")
+            item["done"] = False
+            result = item_public(item)
+        print(json.dumps(result, indent=2))
         return 0
 
     if command == "clear-done":
-        store = load_store()
-        before = len(store["items"])
-        store["items"] = [item for item in store["items"] if not item.get("done")]
-        save_store(store)
-        print(f"Removed {before - len(store['items'])} completed items.")
+        with store_transaction() as store:
+            before = len(store["items"])
+            store["items"] = [item for item in store["items"] if not item.get("done")]
+            removed = before - len(store["items"])
+        print(f"Removed {removed} completed items.")
         return 0
 
     build_parser().print_help()
