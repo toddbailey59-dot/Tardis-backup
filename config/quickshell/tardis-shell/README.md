@@ -137,7 +137,15 @@ qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis statsRefresh
 qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis wallpaperNext
 qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis wallpaperInfo
 qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis toggleWallpaperGallery
+qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis openEmail gmail
+qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis openEmail hotmail
+qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis openCalendar
+qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis pushBackups
 ```
+
+The assistant actions also live in `~/.local/bin/tardis-actions`, the JARVIS
+panel buttons, Open WebUI tools, and the OpenCode `tardis` MCP server.
+`pushBackups` commits and pushes to all configured backup remotes.
 
 ## Notes
 

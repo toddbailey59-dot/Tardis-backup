@@ -34,5 +34,17 @@ QtObject {
             return (shell.settings.wallpaperSlideshow ? "on" : "off") +
                    " / " + shell.settings.wallpaperSlideshowMinutes + " min"
         }
+        function openEmail(service: string): string {
+            shell.run(["/home/doctor/.local/bin/tardis-actions", "open-email", service || "gmail"])
+            return "launched"
+        }
+        function openCalendar(): string {
+            shell.run(["/home/doctor/.local/bin/tardis-actions", "open-calendar"])
+            return "launched"
+        }
+        function pushBackups(message: string): string {
+            shell.run(["/home/doctor/.local/bin/tardis-actions", "push-backups", message || ""])
+            return "started"
+        }
     }
 }

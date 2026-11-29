@@ -7,12 +7,13 @@ from pydantic import Field
 
 CLI = "/home/doctor/.local/bin/morning-brief"
 VOICE = "/home/doctor/.local/bin/tardis-voice"
+ACTIONS = "/home/doctor/.local/bin/tardis-actions"
 
 
-def _run(args: list[str]) -> str:
+def _run(args: list[str], timeout: int = 180) -> str:
     try:
         result = subprocess.run(
-            args, capture_output=True, text=True, timeout=180, check=False
+            args, capture_output=True, text=True, timeout=timeout, check=False
         )
     except Exception as exc:
         return f"Error: {exc}"
@@ -124,3 +125,21 @@ class Tools:
     ) -> str:
         """Speak text aloud with the local TARDIS voice. Use when the user asks you to say or read something."""
         return _run([VOICE, text])
+
+    def open_email(
+        self,
+        service: str = Field("gmail", description="gmail, hotmail, or all."),
+    ) -> str:
+        """Open Gmail, Hotmail, or both in the default browser."""
+        return _run([ACTIONS, "open-email", service])
+
+    def open_calendar(self) -> str:
+        """Open the local TARDIS calendar web app."""
+        return _run([ACTIONS, "open-calendar"])
+
+    def push_backups(
+        self,
+        message: str = Field("", description="Optional commit message for the backup."),
+    ) -> str:
+        """Commit and push the TARDIS backup repo to all configured remotes."""
+        return _run([ACTIONS, "push-backups", message], timeout=900)

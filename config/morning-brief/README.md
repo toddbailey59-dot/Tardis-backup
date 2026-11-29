@@ -97,6 +97,9 @@ API and exposes:
 - `snooze_item`
 - `delete_item`
 - `speak`
+- `open_email`
+- `open_calendar`
+- `push_backups`
 
 Example prompts in Open WebUI:
 
@@ -105,6 +108,22 @@ Example prompts in Open WebUI:
 > Give me my morning brief and read it aloud.
 
 > What is on my calendar this week?
+
+> Open Gmail and Hotmail.
+
+> Push my backups.
+
+The same actions are available in OpenCode as MCP tools (`tardis_open_email`,
+`tardis_open_calendar`, `tardis_push_backups`), in the JARVIS panel buttons, and
+through the shared CLI:
+
+```sh
+~/.local/bin/tardis-actions open-email gmail
+~/.local/bin/tardis-actions open-email hotmail
+~/.local/bin/tardis-actions open-email all
+~/.local/bin/tardis-actions open-calendar
+~/.local/bin/tardis-actions push-backups "Before the next jump"
+```
 
 Tool calls work because `local-ai-proxy` normalizes the local model's JSON tool
 requests into OpenAI-style `tool_calls`. See `~/AI/local-ai/README.md`.

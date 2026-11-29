@@ -28,5 +28,18 @@
         }
       }
     }
+  },
+  "mcp": {
+    "servers": {
+      "tardis": {
+        "type": "local",
+        "command": [
+          "python3",
+          "/home/doctor/AI/local-ai/tardis_mcp.py"
+        ],
+        "protocol": "legacy",
+        "codemode": false
+      }
+    }
   }
 }

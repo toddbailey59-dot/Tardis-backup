@@ -113,6 +113,34 @@ Modal {
                 settings: chat.settings
                 onClicked: chat.ask("Write a concise conventional commit message for the current changes.")
             }
+
+            UiButton {
+                width: (parent.width - 8) / 2
+                label: "OPEN GMAIL"
+                settings: chat.settings
+                onClicked: chat.runAction(["open-email", "gmail"])
+            }
+
+            UiButton {
+                width: (parent.width - 8) / 2
+                label: "OPEN HOTMAIL"
+                settings: chat.settings
+                onClicked: chat.runAction(["open-email", "hotmail"])
+            }
+
+            UiButton {
+                width: (parent.width - 8) / 2
+                label: "OPEN CALENDAR"
+                settings: chat.settings
+                onClicked: chat.runAction(["open-calendar"])
+            }
+
+            UiButton {
+                width: (parent.width - 8) / 2
+                label: "PUSH BACKUPS"
+                settings: chat.settings
+                onClicked: chat.runAction(["push-backups"])
+            }
         }
 
         Text {
@@ -123,6 +151,11 @@ Modal {
             font.pixelSize: Math.max(7, Math.round(10 * (settings ? settings.fontScale : 1)))
             horizontalAlignment: Text.AlignHCenter
         }
+    }
+
+    function runAction(args) {
+        shell.run(["/home/doctor/.local/bin/tardis-actions"].concat(args))
+        shell.closeOverlays()
     }
 
     function ask(text) {

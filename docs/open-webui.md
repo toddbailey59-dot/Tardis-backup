@@ -82,9 +82,10 @@ The default and pinned model are set to `qwen2.5-coder-7b`.
 
 ### TARDIS tools
 
-The `tardis_brief` tool is enabled. It can fetch the morning brief data, add
-appointments and reminders, list the agenda, mark items done, snooze or delete
-items, and speak with the local TARDIS voice. See
+The `tardis_brief` tool is enabled. It can fetch the morning brief data, run or
+speak the brief, add appointments and reminders, list the agenda, mark items
+done, snooze or delete items, speak with the local TARDIS voice, open Gmail or
+Hotmail, open the calendar, and push the backup repo to all remotes. See
 `~/AI/morning-brief/README.md` for examples.
 
 ### Controls
