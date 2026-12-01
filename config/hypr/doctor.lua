@@ -91,6 +91,8 @@ hl.bind(SUPER .. " + SHIFT + C", hl.dsp.exec_cmd("hyprpicker -a"))
 -- quickshell panels
 hl.bind(SUPER .. " + N", hl.dsp.exec_cmd(TARDIS .. " shell notifications"))
 hl.bind(SUPER .. " + D", hl.dsp.exec_cmd(TARDIS .. " shell quick"))
+-- front door cam: mirror the phone (battery doorbell has no LAN stream)
+hl.bind(SUPER .. " + SHIFT + D", hl.dsp.exec_cmd(TARDIS .. " cam"))
 hl.bind(SUPER .. " + SHIFT + V", hl.dsp.exec_cmd(TARDIS .. " shell clipboard"))
 hl.bind(SUPER .. " + I", hl.dsp.exec_cmd(TARDIS .. " shell chat"))
 
@@ -135,6 +137,16 @@ hl.window_rule({
 hl.window_rule({
     name  = "spotify-float",
     match = { class = "^spotify$" },
+})
+
+-- front door cam: scrcpy mirror of the phone, floating bottom-right.
+hl.window_rule({
+    name   = "tardis-cam",
+    match  = { class = "^scrcpy$" },
+    float  = true,
+    pin    = true,
+    size   = { 400, 820 },
+    move   = "monitor_w-420 monitor_h-860",
 })
 
 

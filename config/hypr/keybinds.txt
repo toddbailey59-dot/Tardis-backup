@@ -2,6 +2,7 @@ SUPER + A        application launcher (TARDIS shell)
 SUPER + B        librewolf
 SUPER + C        close window
 SUPER + D        quick settings / OSD panel
+SUPER + SHIFT+D  front door cam (phone mirror via scrcpy)
 SUPER + E        thunar file manager
 SUPER + F        firefox
 SUPER + G        opencode (floating AI panel)

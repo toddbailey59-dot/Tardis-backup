@@ -45,6 +45,58 @@ cmd_shell() {
     shell_ipc "$fn"
 }
 
+cmd_cam() {
+    sub=${1:-toggle}
+    pidfile="$STATE_DIR/cam.pid"
+    cam_running() { [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile" 2>/dev/null)" 2>/dev/null; }
+
+    case $sub in
+        stop|close|off)
+            if cam_running; then kill "$(cat "$pidfile")" 2>/dev/null || true; fi
+            rm -f "$pidfile"
+            printf 'cam: closed\n'
+            ;;
+        toggle|start|on|"")
+            if cam_running; then
+                kill "$(cat "$pidfile")" 2>/dev/null || true
+                rm -f "$pidfile"
+                printf 'cam: closed\n'
+                return 0
+            fi
+            command -v scrcpy >/dev/null 2>&1 || die "scrcpy is not installed: sudo pacman -S --needed scrcpy"
+            command -v adb >/dev/null 2>&1 || die "adb is not installed: sudo pacman -S --needed android-tools"
+            dev=$(adb devices | awk 'NR > 1 && $2 == "device" { print $1; exit }')
+            if [ -z "$dev" ]; then
+                state=$(adb devices | awk 'NR > 1 && $2 != "" { print $2; exit }')
+                if [ -n "$state" ]; then
+                    die "phone is $state - accept the USB debugging prompt on it"
+                fi
+                die "no phone connected - enable USB debugging and plug it in, or make sure it is unlocked"
+            fi
+            mkdir -p "$STATE_DIR"
+            setsid sh -c "exec scrcpy --serial '$dev' --window-title 'Front Door' \
+                --max-size=800 --video-bit-rate=8M --stay-awake \
+                --window-borderless --no-audio" >/dev/null 2>&1 &
+            echo $! > "$pidfile"
+            sleep 1
+            if cam_running; then
+                printf 'cam: mirroring %s\n' "$dev"
+            else
+                rm -f "$pidfile"
+                die "scrcpy exited immediately - unlock the phone and check the debugging prompt"
+            fi
+            ;;
+        status)
+            if cam_running; then
+                printf 'cam: on (%s)\n' "$(cat "$pidfile")"
+            else
+                printf 'cam: off\n'
+            fi
+            ;;
+        *) die "usage: tardis cam [toggle|start|stop|status]" ;;
+    esac
+}
+
 cmd_theme() {
     sub=${1:-show}
     case $sub in
@@ -276,6 +328,7 @@ tardis — TARDIS desktop control
   tardis wp list|current      inspect pairs
   tardis shot [full|region|window]   screenshot to ~/Pictures
   tardis scratchpad           toggle the scratchpad workspace
+  tardis cam [toggle|stop]    front door cam via scrcpy phone mirror
   tardis welcome              open the welcome window
   tardis backup [msg] [--push]  snapshot dotfiles (git-backed)
   tardis push                 push this project to Rassilon/local (and USB if mounted)
@@ -293,6 +346,7 @@ case ${1:-} in
     wp|wallpaper) shift; cmd_wp "$@" ;;
     shot|screenshot) shift; cmd_shot "$@" ;;
     scratchpad) cmd_scratchpad ;;
+    cam)        shift; cmd_cam "$@" ;;
     welcome)    exec "$ROOT/bin/welcome" ;;
     push)
         git -C "$ROOT" push origin

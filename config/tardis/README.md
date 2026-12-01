@@ -44,6 +44,7 @@ desktop.
 tardis shell launcher          # was: qs ipc -p … call tardis toggleLauncher
 tardis shot region             # was: ~/bin/shot-window (did not exist)
 tardis scratchpad              # was: ~/bin/toggle-scratchpad (did not exist)
+tardis cam                     # front door via scrcpy phone mirror
 tardis wp next
 tardis welcome                 # was: ~/bin/welcome (did not exist)
 tardis reload
@@ -79,6 +80,26 @@ GitHub is not configured yet; once the empty repo exists, add it with:
 ```sh
 git remote set-url --add --push origin https://github.com/toddbailey59-dot/tardis.git
 ```
+
+## Front door cam
+
+The doorbell is a Reolink **battery** model on USB power. Reolink does not
+expose RTSP/ONVIF or a web UI on battery models, so `10.13.13.20:9000` stays
+closed no matter what the PC does. `tardis cam` therefore mirrors the phone
+instead:
+
+```sh
+tardis cam            # toggle a floating scrcpy window
+tardis cam stop
+tardis cam status
+```
+
+`SUPER + SHIFT + D` does the same. Requires `scrcpy` (which pulls
+`android-tools`) and USB debugging authorised on the phone. The window rule
+`tardis-cam` floats it bottom-right on the focused monitor.
+
+A real local feed would need one of: a Reolink Home Hub (RTSP through the
+hub), or 16–24 V doorbell wiring to enable Wired Power Mode (RTSP direct).
 
 ## Session services
 
