@@ -71,7 +71,7 @@ fi
 for f in llama-server llama-cli llama-chat local-ai open-webui-ctl morning-brief tardis-voice tardis-calendar tardis-tool-proxy tardis-actions; do
     cp -a "$SRC/.local/bin/$f" "$REPO/bin/" 2>/dev/null || true
 done
-for f in local-ai.service local-ai-proxy.service open-webui.service morning-brief.service morning-brief.timer tardis-calendar.service; do
+for f in local-ai.service local-ai-proxy.service open-webui.service morning-brief.service morning-brief.timer tardis-calendar.service tardis-shell.service tardis-hyprpaper.service tardis-welcome.service dunst.service; do
     cp -a "$SRC/.config/systemd/user/$f" "$REPO/config/systemd-user/" 2>/dev/null || true
 done
 cp -a "$SRC/AI/local-ai/README.md" "$REPO/docs/local-ai.md" 2>/dev/null || true

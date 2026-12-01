@@ -49,17 +49,12 @@ hl.config({
 })
 
 -- ---------- autostart ----------
-hl.on("hyprland.start", function ()
-    hl.exec_cmd("/usr/lib/hyprpolkitagent/hyprpolkitagent")
-    hl.exec_cmd("sh -c 'pkill -x hyprpaper 2>/dev/null || true; sleep 0.5; /home/doctor/.local/bin/hyprpaper'")
-    hl.exec_cmd("sh -c 'sleep 1 && " .. TARDIS .. " wp apply'")
-    -- TARDIS shell replaces waybar + dunst.
-    hl.exec_cmd("pkill -x dunst")
-    hl.exec_cmd("quickshell -p /home/doctor/.config/quickshell/tardis-shell")
-    -- Start reminders explicitly rather than relying on session target ordering.
-    hl.exec_cmd("sh -c 'sleep 2 && systemctl --user start evolution-alarm-notify.service'")
-    hl.exec_cmd("sh -c 'sleep 4 && kitty --class welcome -e " .. TARDIS .. " welcome'")
-end)
+-- Session services live in ~/.config/systemd/user and are pulled in by
+-- graphical-session.target: tardis-shell, tardis-hyprpaper (which also
+-- applies the current wallpaper pair), tardis-welcome and hyprpolkitagent.
+-- dunst is masked because the Quickshell shell owns
+-- org.freedesktop.Notifications.
+-- Inspect with: systemctl --user status tardis-shell
 
 local SUPER = "SUPER"
 

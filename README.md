@@ -103,11 +103,15 @@ cp -a ~/tardis-backup/config/tardis/. ~/Code/tardis/
 ~/Code/tardis/install.sh
 cp -a ~/tardis-backup/config/hypr/doctor.lua ~/.config/hypr/doctor.lua
 cp -a ~/tardis-backup/bin/. ~/bin/
+cp -a ~/tardis-backup/config/systemd-user/. ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now hyprpolkitagent.service tardis-shell.service tardis-hyprpaper.service tardis-welcome.service
+systemctl --user mask dunst.service
 ```
 
 Then reload:
 
 ```sh
 hyprctl reload
-qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis reloadShell
+tardis reload
 ```

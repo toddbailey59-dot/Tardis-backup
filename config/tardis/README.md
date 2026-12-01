@@ -58,10 +58,27 @@ generator does that on first `tardis theme apply`.
 The project is included in `~/tardis-backup` (`config/tardis/`). `~/bin/tardis`
 is a symlink into this repo, so the repo is the thing to restore.
 
+## Session services
+
+Autostart is systemd, not a pile of `sleep`s. Units live in
+`~/.config/systemd/user/` and are pulled in by `graphical-session.target`:
+
+| Unit | Does |
+|---|---|
+| `tardis-shell.service` | Quickshell shell, `Restart=on-failure` |
+| `tardis-hyprpaper.service` | hyprpaper + wallpaper pair applied on start/restart |
+| `tardis-welcome.service` | welcome window, after the shell |
+| `hyprpolkitagent.service` | vendor polkit agent (enabled) |
+| `dunst.service` | **masked** — the shell owns notifications |
+
+```sh
+systemctl --user status tardis-shell
+journalctl --user -u tardis-shell -f
+tardis status            # includes the three unit states
+```
+
 ## Next
 
 - Make the in-shell theme picker call `tardis theme set` so the QML theme
   setting can never drift from Hyprland/kitty again.
-- Move autostart into `systemd --user` units under `graphical-session.target`
-  (drops the `sleep 0.5/1/2/4` ordering and the `pkill hyprpaper` race).
 - `tardis theme set` on a per-monitor basis is out of scope; palettes are global.
