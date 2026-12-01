@@ -79,9 +79,10 @@ hl.bind(SUPER .. " + H", hl.dsp.exec_cmd(TARDIS .. " shell help"))
 hl.bind(SUPER .. " + K", hl.dsp.exec_cmd(TARDIS .. " shell power"))
 hl.bind(SUPER .. " + L", hl.dsp.exec_cmd("hyprlock"))
 
--- screenshots
-hl.bind("Print",         hl.dsp.exec_cmd("grim ~/Pictures/$(date +%Y-%m-%d_%H%M%S).png"), { locked = true })
-hl.bind("SHIFT + Print", hl.dsp.exec_cmd("grim -g \"$(slurp)\" ~/Pictures/$(date +%Y-%m-%d_%H%M%S).png"), { locked = true })
+-- screenshots: all three go through the CLI so filenames (ms suffix), the
+-- Pictures directory and error handling stay in one place.
+hl.bind("Print",         hl.dsp.exec_cmd(TARDIS .. " shot"), { locked = true })
+hl.bind("SHIFT + Print", hl.dsp.exec_cmd(TARDIS .. " shot region"), { locked = true })
 hl.bind(SUPER .. " + Print", hl.dsp.exec_cmd(TARDIS .. " shot window"), { locked = true })
 
 -- color picker: pick any pixel, hex goes to clipboard (hyprpicker)

@@ -48,6 +48,7 @@ tardis wp next
 tardis welcome                 # was: ~/bin/welcome (did not exist)
 tardis reload
 tardis status
+tardis doctor      # bind binaries exist, units healthy, theme files in sync
 ```
 
 ## Install
@@ -96,7 +97,11 @@ Autostart is systemd, not a pile of `sleep`s. Units live in
 systemctl --user status tardis-shell
 journalctl --user -u tardis-shell -f
 tardis status            # includes the three unit states
+tardis doctor            # catches binds pointing at missing binaries
 ```
+
+Screen locking is manual (`SUPER + L`, `hyprlock`). No idle daemon is installed
+on purpose; there is no auto-lock or lock-on-suspend.
 
 ## Next
 

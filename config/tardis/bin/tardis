@@ -180,6 +180,85 @@ cmd_status() {
     printf 'backup     %s\n' "$(git -C "$HOME/tardis-backup" log -1 --format='%h %s' 2>/dev/null || echo none)"
 }
 
+cmd_doctor() {
+    rc=0
+    printf 'binaries (Hyprland exec binds)\n'
+    python3 - <<'PY' || rc=1
+import os, pathlib, re, shutil, sys
+
+home = pathlib.Path.home()
+files = [home / ".config/hypr/doctor.lua", home / ".config/hypr/hyprland.lua"]
+seen, missing = set(), 0
+for f in files:
+    src = f.read_text()
+    for m in re.finditer(r'exec_cmd\(\s*', src):
+        j, start, term = m.end(), None, None
+        while j < len(src):
+            if src.startswith('[[', j):
+                start, term = j + 2, ']]'
+                break
+            if src[j] == '"':
+                start, term = j + 1, '"'
+                break
+            if src[j] in ')]':
+                break
+            j += 1
+        if start is None:
+            continue
+        end = src.find(term, start)
+        if end < 0:
+            continue
+        line_start = src.rfind('\n', 0, m.start()) + 1
+        if src[line_start:m.start()].lstrip().startswith('--'):
+            continue
+        body = src[start:end]
+        prefix = "/home/doctor/bin/tardis" if "TARDIS" in src[m.end():start] else ""
+        words = (prefix + " " + body).split()
+        if not words:
+            continue
+        cmd = words[0].replace("~", str(home), 1)
+        if cmd.startswith("-") or "$" in cmd or cmd in seen:
+            continue
+        seen.add(cmd)
+        found = shutil.which(cmd) or (os.path.isfile(cmd) and os.access(cmd, os.X_OK))
+        if found:
+            print(f"  ok        {words[0]}")
+        else:
+            missing += 1
+            print(f"  MISSING   {words[0]}  ({f.name})")
+sys.exit(1 if missing else 0)
+PY
+
+    printf 'session\n'
+    for u in tardis-shell tardis-hyprpaper hyprpolkitagent; do
+        st=$(systemctl --user is-active "$u.service" 2>/dev/null || true)
+        [ "$st" = active ] || rc=1
+        printf '  %-9s %s\n' "$st" "$u.service"
+    done
+    if [ "$(systemctl --user is-enabled dunst.service 2>/dev/null || true)" = masked ]; then
+        printf '  %-9s dunst.service\n' masked
+    else
+        printf '  %-9s dunst.service (expected masked)\n' engaged
+        rc=1
+    fi
+
+    printf 'theme\n'
+    for rel in hypr/theme.lua kitty/theme.conf quickshell/Palette.js; do
+        case $rel in
+            hypr/*)  live="$HOME/.config/hypr/theme.lua" ;;
+            kitty/*) live="$HOME/.config/kitty/theme.conf" ;;
+            *)       live="$SHELL_DIR/Palette.js" ;;
+        esac
+        if cmp -s "$ROOT/build/$rel" "$live"; then
+            printf '  ok        %s\n' "$rel"
+        else
+            printf '  DRIFT     %s (run: tardis theme apply)\n' "$rel"
+            rc=1
+        fi
+    done
+    return $rc
+}
+
 usage() {
     cat <<EOF
 tardis — TARDIS desktop control
@@ -202,6 +281,7 @@ tardis — TARDIS desktop control
   tardis push                 push this project to Rassilon/local (and USB if mounted)
   tardis reload               reload Hyprland and the shell
   tardis status               one-line health summary
+  tardis doctor               check bind binaries, session units, theme sync
   tardis ipc <fn> [args...]   raw Quickshell IPC passthrough
 EOF
 }
@@ -224,6 +304,7 @@ case ${1:-} in
     backup)     shift; exec "$HOME/tardis-backup/backup.sh" "$@" ;;
     reload)     hyprctl reload >/dev/null; shell_ipc reloadShell >/dev/null || true ;;
     status)     cmd_status ;;
+    doctor)     cmd_doctor ;;
     ipc)        shift; shell_ipc "$@" ;;
     *) die "unknown command: $1 (try: tardis help)" ;;
 esac
