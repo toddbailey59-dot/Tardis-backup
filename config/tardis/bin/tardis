@@ -199,6 +199,7 @@ tardis — TARDIS desktop control
   tardis scratchpad           toggle the scratchpad workspace
   tardis welcome              open the welcome window
   tardis backup [msg] [--push]  snapshot dotfiles (git-backed)
+  tardis push                 push this project to Rassilon/local (and USB if mounted)
   tardis reload               reload Hyprland and the shell
   tardis status               one-line health summary
   tardis ipc <fn> [args...]   raw Quickshell IPC passthrough
@@ -213,6 +214,13 @@ case ${1:-} in
     shot|screenshot) shift; cmd_shot "$@" ;;
     scratchpad) cmd_scratchpad ;;
     welcome)    exec "$ROOT/bin/welcome" ;;
+    push)
+        git -C "$ROOT" push origin
+        usb=$(git -C "$ROOT" remote get-url usb 2>/dev/null || true)
+        if [ -n "$usb" ] && [ -d "$(dirname "$usb")" ]; then
+            git -C "$ROOT" push usb
+        fi
+        ;;
     backup)     shift; exec "$HOME/tardis-backup/backup.sh" "$@" ;;
     reload)     hyprctl reload >/dev/null; shell_ipc reloadShell >/dev/null || true ;;
     status)     cmd_status ;;

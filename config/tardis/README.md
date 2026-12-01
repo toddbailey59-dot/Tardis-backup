@@ -64,6 +64,21 @@ generator does that on first `tardis theme apply`.
 The project is included in `~/tardis-backup` (`config/tardis/`). `~/bin/tardis`
 is a symlink into this repo, so the repo is the thing to restore.
 
+This repo also has its own mirrors:
+
+| Remote | Location |
+|---|---|
+| `origin` (fetch) | `rassilon:tardis.git` |
+| `origin` (push) | Rassilon + `/home/doctor/backups/tardis.git` |
+| `usb` | `/run/media/doctor/KINGSTON/Tardis-Stuff/tardis.git` |
+
+`tardis push` pushes to `origin` and, when the KINGSTON drive is mounted, `usb`.
+GitHub is not configured yet; once the empty repo exists, add it with:
+
+```sh
+git remote set-url --add --push origin https://github.com/toddbailey59-dot/tardis.git
+```
+
 ## Session services
 
 Autostart is systemd, not a pile of `sleep`s. Units live in
