@@ -70,11 +70,21 @@ PY
         set)
             name=${2:-} ; [ -n "$name" ] || die "usage: tardis theme set <name>"
             [ -f "$ROOT/theme/palettes/$name.json" ] || die "unknown palette: $name"
+            # With the shell up, settingsSet triggers Settings.applyTheme, which
+            # regenerates Hyprland + kitty and flips the live palette in one
+            # step. Without it, generate directly.
+            if shell_ipc settingsSet theme "$name" >/dev/null 2>&1; then
+                :
+            else
+                python3 "$ROOT/theme/gen.py" "$name"
+                hyprctl reload >/dev/null
+            fi
+            ;;
+        generate)
+            # Used by Settings.applyTheme (the in-shell theme picker).
+            name=${2:-$(cat "$STATE_DIR/current-theme" 2>/dev/null || echo tardis)}
             python3 "$ROOT/theme/gen.py" "$name"
             hyprctl reload >/dev/null
-            # Keep the shell's own setting in step; Palette.js is re-imported on reload.
-            shell_ipc settingsSet theme "$name" >/dev/null || true
-            shell_ipc reloadShell >/dev/null || true
             ;;
         *) die "usage: tardis theme [list|show|set NAME|apply]" ;;
     esac
@@ -180,7 +190,8 @@ tardis — TARDIS desktop control
   tardis theme list           list palettes
   tardis theme show           current palette and colors
   tardis theme set <name>     apply palette to Hyprland + kitty + shell
-  tardis theme apply          re-apply the current palette
+  tardis theme apply          re-apply the current palette (after editing JSON)
+  tardis theme generate <n>   regenerate Hyprland/kitty only (used by the shell)
   tardis wp next|prev         cycle wallpaper pairs
   tardis wp apply <pair>      set a wallpaper pair
   tardis wp list|current      inspect pairs

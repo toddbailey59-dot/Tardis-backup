@@ -133,7 +133,7 @@ Modal {
                         label: "TARDIS"
                         active: settings && settings.theme === "tardis"
                         settings: settingsPanel.settings
-                        onClicked: { settings.theme = "tardis"; settings.save() }
+                        onClicked: settings.applyTheme("tardis")
                     }
                     UiButton {
                         width: (parent.width - 60 - 16) / 4
@@ -141,7 +141,7 @@ Modal {
                         label: "MIDNIGHT"
                         active: settings && settings.theme === "midnight"
                         settings: settingsPanel.settings
-                        onClicked: { settings.theme = "midnight"; settings.save() }
+                        onClicked: settings.applyTheme("midnight")
                     }
                     UiButton {
                         width: (parent.width - 60 - 16) / 4
@@ -149,7 +149,7 @@ Modal {
                         label: "EMBER"
                         active: settings && settings.theme === "ember"
                         settings: settingsPanel.settings
-                        onClicked: { settings.theme = "ember"; settings.save() }
+                        onClicked: settings.applyTheme("ember")
                     }
                     UiButton {
                         width: (parent.width - 60 - 16) / 4
@@ -157,7 +157,7 @@ Modal {
                         label: "NORD"
                         active: settings && settings.theme === "nord"
                         settings: settingsPanel.settings
-                        onClicked: { settings.theme = "nord"; settings.save() }
+                        onClicked: settings.applyTheme("nord")
                     }
                 }
             }

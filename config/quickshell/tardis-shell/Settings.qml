@@ -237,6 +237,15 @@ QtObject {
         return JSON.stringify(snapshot())
     }
 
+    // Switch the QML palette and sync the external half (Hyprland + kitty).
+    // Detached so a slow disk or hyprctl reload never blocks the shell.
+    function applyTheme(name) {
+        if (["tardis", "midnight", "ember", "nord"].indexOf(name) < 0) return
+        theme = name
+        save()
+        Quickshell.execDetached({ command: ["/home/doctor/bin/tardis", "theme", "generate", name] })
+    }
+
     function set(key, value) {
         const str = String(value)
         let n
@@ -309,7 +318,7 @@ QtObject {
             else if (str.trim() === "") accentCustom = ""
             break
         case "theme":
-            if (["tardis", "midnight", "ember", "nord"].indexOf(str) >= 0) theme = str
+            applyTheme(str)
             break
         case "iconStyle":
             if (["glyph", "papirus", "emoji"].indexOf(str) >= 0) iconStyle = str

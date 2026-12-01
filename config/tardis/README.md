@@ -32,6 +32,12 @@ tardis theme set midnight     # Hyprland + kitty + shell
 tardis theme show
 ```
 
+The Settings panel's theme buttons and `settingsSet theme` both call
+`Settings.applyTheme()`, which runs `tardis theme generate`. So switching the
+palette from inside the shell now recolors Hyprland borders/shadows and kitty
+as well — the QML theme setting can no longer drift from the rest of the
+desktop.
+
 ## The CLI
 
 ```sh
@@ -79,6 +85,6 @@ tardis status            # includes the three unit states
 
 ## Next
 
-- Make the in-shell theme picker call `tardis theme set` so the QML theme
-  setting can never drift from Hyprland/kitty again.
 - `tardis theme set` on a per-monitor basis is out of scope; palettes are global.
+- Plugin manifest for the shell's panels (`panel`/`overlay`/`service` types) once
+  the flat QML files get unwieldy.
