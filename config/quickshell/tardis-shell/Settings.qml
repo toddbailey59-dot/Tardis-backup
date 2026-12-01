@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "Palette.js" as Palettes
 
 QtObject {
     id: store
@@ -56,52 +57,13 @@ QtObject {
     property real animationSpeed: 1
     property int volumeStep: 5
 
-    // --- fixed palette entries (kept for existing bindings) ---------------
-    readonly property color blue: "#22558f"
-    readonly property color gold: "#e5b64c"
-    readonly property color green: "#c3e88d"
-    readonly property color red: "#f07178"
-    readonly property color cream: "#efe5c6"
-
-    readonly property var tardisPalette: ({
-        bg: "#0a1424",
-        panel: "#0d1b31",
-        panelSoft: "#123a6b",
-        border: "#22558f",
-        text: "#efe5c6",
-        muted: "#9aa8c0",
-        cream: "#efe5c6"
-    })
-
-    readonly property var midnightPalette: ({
-        bg: "#0b0f16",
-        panel: "#121722",
-        panelSoft: "#1d2637",
-        border: "#3c4b63",
-        text: "#dfe6f1",
-        muted: "#8d9bb1",
-        cream: "#f2f5fa"
-    })
-
-    readonly property var emberPalette: ({
-        bg: "#170d0b",
-        panel: "#241412",
-        panelSoft: "#3a2119",
-        border: "#71422f",
-        text: "#f3e2cf",
-        muted: "#b39a89",
-        cream: "#fff1dd"
-    })
-
-    readonly property var nordPalette: ({
-        bg: "#10161d",
-        panel: "#17212b",
-        panelSoft: "#233444",
-        border: "#4c6b82",
-        text: "#dce6ec",
-        muted: "#91a6b7",
-        cream: "#eceff4"
-    })
+    // --- palette ----------------------------------------------------------
+    // Colors are generated from ~/Code/tardis/theme/palettes/*.json by
+    // `tardis theme set <name>`. Do not hard-code palette values here.
+    readonly property var tardisPalette: Palettes.tardis
+    readonly property var midnightPalette: Palettes.midnight
+    readonly property var emberPalette: Palettes.ember
+    readonly property var nordPalette: Palettes.nord
 
     readonly property var palette: {
         if (theme === "midnight") return midnightPalette
@@ -109,6 +71,12 @@ QtObject {
         if (theme === "nord") return nordPalette
         return tardisPalette
     }
+
+    readonly property color blue: palette.accent
+    readonly property color gold: palette.gold
+    readonly property color green: palette.green
+    readonly property color red: palette.red
+    readonly property color cream: palette.cream
 
     function hexColor(value) {
         const raw = String(value === undefined || value === null ? "" : value).trim().replace(/^#/, "")

@@ -1,0 +1,209 @@
+#!/bin/sh
+# tardis — one entry point for the TARDIS desktop.
+#
+# Replaces the two ad-hoc namespaces (long `qs ipc ... call tardis toggleX`
+# strings and a pile of ~/bin scripts) with a single verb/noun CLI.
+set -eu
+
+SELF=$(readlink -f "$0" 2>/dev/null || printf '%s' "$0")
+ROOT=$(CDPATH= cd -- "$(dirname -- "$SELF")/.." && pwd)
+SHELL_DIR=${TARDIS_SHELL_DIR:-"$HOME/.config/quickshell/tardis-shell"}
+STATE_DIR=${XDG_STATE_HOME:-"$HOME/.local/state"}/tardis
+PICTURES="$HOME/Pictures"
+
+shell_ipc() {
+    qs ipc -p "$SHELL_DIR" call tardis "$@"
+}
+
+die() { printf 'tardis: %s\n' "$*" >&2; exit 1; }
+
+cmd_shell() {
+    sub=$(printf '%s' "${1:-}" | tr '[:upper:]' '[:lower:]')
+    case $sub in
+        ""|-h|--help)
+            printf 'usage: tardis shell <panel>\n\n'
+            printf '  launcher  power  notifications  quick  clipboard  chat\n'
+            printf '  settings  help   overview       overview-back     close\n'
+            printf '  gallery   reload overview-cycle\n'
+            return 0
+            ;;
+        launcher|apps)        fn=toggleLauncher ;;
+        power)                fn=togglePower ;;
+        notifications|notifs) fn=toggleNotifications ;;
+        quick|quick-settings) fn=toggleQuick ;;
+        clipboard|clip)       fn=toggleClipboard ;;
+        chat)                 fn=toggleChat ;;
+        settings)             fn=toggleSettings ;;
+        help|keybinds)        fn=toggleHelp ;;
+        gallery|wallpapers)   fn=toggleWallpaperGallery ;;
+        overview|overview-cycle) fn=overviewCycle ;;
+        overview-back|overview-prev) fn=overviewCycleBack ;;
+        close|close-overlays) fn=closeOverlays ;;
+        reload)               fn=reloadShell ;;
+        *) die "unknown shell panel: $sub" ;;
+    esac
+    shell_ipc "$fn"
+}
+
+cmd_theme() {
+    sub=${1:-show}
+    case $sub in
+        list|ls)
+            python3 "$ROOT/theme/gen.py" --list
+            ;;
+        show|current)
+            current=$(cat "$STATE_DIR/current-theme" 2>/dev/null || echo tardis)
+            printf 'theme: %s\n' "$current"
+            python3 - "$ROOT/theme/palettes/$current.json" <<'PY'
+import json, sys
+data = json.load(open(sys.argv[1]))
+for k, v in data["colors"].items():
+    print(f"  {k:<9} #{v}")
+PY
+            ;;
+        apply)
+            current=$(cat "$STATE_DIR/current-theme" 2>/dev/null || echo tardis)
+            python3 "$ROOT/theme/gen.py" "$current"
+            hyprctl reload >/dev/null
+            shell_ipc reloadShell >/dev/null || true
+            ;;
+        set)
+            name=${2:-} ; [ -n "$name" ] || die "usage: tardis theme set <name>"
+            [ -f "$ROOT/theme/palettes/$name.json" ] || die "unknown palette: $name"
+            python3 "$ROOT/theme/gen.py" "$name"
+            hyprctl reload >/dev/null
+            # Keep the shell's own setting in step; Palette.js is re-imported on reload.
+            shell_ipc settingsSet theme "$name" >/dev/null || true
+            shell_ipc reloadShell >/dev/null || true
+            ;;
+        *) die "usage: tardis theme [list|show|set NAME|apply]" ;;
+    esac
+}
+
+cmd_wp() {
+    sub=${1:-next}
+    . "$HOME/bin/wp-common.sh"
+    case $sub in
+        next)   exec "$HOME/bin/wp-next" ;;
+        apply)  [ -n "${2:-}" ] || die "usage: tardis wp apply <pair>"
+                exec "$HOME/bin/wp-apply" "$2" ;;
+        list|ls) list_pairs ;;
+        current) current_pair; echo ;;
+        prev)
+            cur=$(current_pair); prev=""; last=""
+            for pair in $(list_pairs); do
+                [ "$pair" = "$cur" ] && prev=$last
+                last=$pair
+            done
+            [ -n "$prev" ] || prev=$last
+            apply_pair "$prev"
+            printf 'wallpaper: %s\n' "$prev"
+            ;;
+        gallery) shell_ipc toggleWallpaperGallery ;;
+        *) die "usage: tardis wp [next|prev|apply PAIR|list|current|gallery]" ;;
+    esac
+}
+
+cmd_shot() {
+    sub=${1:-full}
+    mkdir -p "$PICTURES"
+    out="$PICTURES/$(date +%Y-%m-%d_%H%M%S_%3N).png"
+    case $sub in
+        full|screen)
+            grim "$out" ;;
+        region|area)
+            geom=$(slurp) || exit 0
+            [ -n "$geom" ] || exit 0
+            grim -g "$geom" "$out" ;;
+        window)
+            geom=$(hyprctl activewindow -j | python3 -c '
+import json, sys
+w = json.load(sys.stdin)
+if not w or "at" not in w:
+    sys.exit(1)
+x, y = w["at"]; width, height = w["size"]
+print(f"{x},{y} {width}x{height}")
+') || die "no focused window"
+            grim -g "$geom" "$out" ;;
+        *) die "usage: tardis shot [full|region|window]" ;;
+    esac
+    printf '%s\n' "$out"
+}
+
+cmd_scratchpad() {
+    # Toggle semantics: always toggle. `activeworkspace` reports the
+    # underlying workspace even while a special workspace is shown, so it
+    # cannot be used to decide direction. Spawn a terminal only when the
+    # scratchpad workspace is empty.
+    count=$(hyprctl clients -j | python3 -c '
+import json, sys
+print(sum(1 for c in json.load(sys.stdin) if c.get("workspace", {}).get("name") == "special:magic"))
+')
+    if [ "$count" -eq 0 ]; then
+        # Hyprland 0.57 Lua config: dispatch takes a Lua dispatcher expression.
+        hyprctl dispatch 'hl.dsp.exec_cmd("kitty --class scratchpad")' >/dev/null
+        i=0
+        while [ "$i" -lt 40 ]; do
+            sleep 0.05
+            count=$(hyprctl clients -j | python3 -c '
+import json, sys
+print(sum(1 for c in json.load(sys.stdin) if c.get("workspace", {}).get("name") == "special:magic"))
+')
+            [ "$count" -gt 0 ] && break
+            i=$((i + 1))
+        done
+    fi
+    hyprctl dispatch 'hl.dsp.workspace.toggle_special("magic")' >/dev/null
+}
+
+cmd_status() {
+    current=$(cat "$STATE_DIR/current-theme" 2>/dev/null || echo unknown)
+    printf 'theme      %s\n' "$current"
+    if shell_ipc statsInfo >/dev/null 2>&1; then
+        printf 'shell      up (%s)\n' "$SHELL_DIR"
+    else
+        printf 'shell      down\n'
+    fi
+    printf 'monitors   %s\n' "$(hyprctl monitors -j | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')"
+    printf 'workspaces %s\n' "$(hyprctl workspaces -j | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')"
+    printf 'backup     %s\n' "$(git -C "$HOME/tardis-backup" log -1 --format='%h %s' 2>/dev/null || echo none)"
+}
+
+usage() {
+    cat <<EOF
+tardis — TARDIS desktop control
+
+  tardis shell <panel>        toggle launcher, power, notifications, quick,
+                              clipboard, chat, settings, help, gallery,
+                              overview, overview-back, close, reload
+  tardis theme list           list palettes
+  tardis theme show           current palette and colors
+  tardis theme set <name>     apply palette to Hyprland + kitty + shell
+  tardis theme apply          re-apply the current palette
+  tardis wp next|prev         cycle wallpaper pairs
+  tardis wp apply <pair>      set a wallpaper pair
+  tardis wp list|current      inspect pairs
+  tardis shot [full|region|window]   screenshot to ~/Pictures
+  tardis scratchpad           toggle the scratchpad workspace
+  tardis welcome              open the welcome window
+  tardis backup [msg] [--push]  snapshot dotfiles (git-backed)
+  tardis reload               reload Hyprland and the shell
+  tardis status               one-line health summary
+  tardis ipc <fn> [args...]   raw Quickshell IPC passthrough
+EOF
+}
+
+case ${1:-} in
+    ""|-h|--help|help) usage ;;
+    shell)      shift; cmd_shell "$@" ;;
+    theme)      shift; cmd_theme "$@" ;;
+    wp|wallpaper) shift; cmd_wp "$@" ;;
+    shot|screenshot) shift; cmd_shot "$@" ;;
+    scratchpad) cmd_scratchpad ;;
+    welcome)    exec "$ROOT/bin/welcome" ;;
+    backup)     shift; exec "$HOME/tardis-backup/backup.sh" "$@" ;;
+    reload)     hyprctl reload >/dev/null; shell_ipc reloadShell >/dev/null || true ;;
+    status)     cmd_status ;;
+    ipc)        shift; shell_ipc "$@" ;;
+    *) die "unknown command: $1 (try: tardis help)" ;;
+esac

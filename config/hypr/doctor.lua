@@ -1,11 +1,11 @@
 -- doctor.lua -- 4th Doctor / TARDIS theme for Hyprland
 require("monitors")
 require("workspaces")
+require("theme")
 
--- ---------- palette ----------
-local blue   = "rgba(22558fff)"
-local gold   = "rgba(e5b64cff)"
-local cream  = "rgba(efe5c6ff)"
+-- One entry point for the desktop; absolute because ~/bin is not on the
+-- session PATH inherited by Hyprland.
+local TARDIS = "/home/doctor/bin/tardis"
 
 -- ---------- look ----------
 hl.config({
@@ -19,10 +19,6 @@ hl.config({
         gaps_in      = 2,
         gaps_out     = 2,
         border_size  = 3,
-        col = {
-            active_border   = { colors = { blue, gold }, angle = 45 },
-            inactive_border = "rgba(123a6b33)",
-        },
         layout       = "dwindle",
     },
     decoration = {
@@ -33,7 +29,6 @@ hl.config({
             enabled      = true,
             range        = 12,
             render_power = 3,
-            color        = "0xff0a0a1a",
         },
         blur = {
             enabled  = false,
@@ -57,24 +52,24 @@ hl.config({
 hl.on("hyprland.start", function ()
     hl.exec_cmd("/usr/lib/hyprpolkitagent/hyprpolkitagent")
     hl.exec_cmd("sh -c 'pkill -x hyprpaper 2>/dev/null || true; sleep 0.5; /home/doctor/.local/bin/hyprpaper'")
-    hl.exec_cmd("sh -c 'sleep 1 && ~/bin/wp-apply'")
+    hl.exec_cmd("sh -c 'sleep 1 && " .. TARDIS .. " wp apply'")
     -- TARDIS shell replaces waybar + dunst.
     hl.exec_cmd("pkill -x dunst")
     hl.exec_cmd("quickshell -p /home/doctor/.config/quickshell/tardis-shell")
     -- Start reminders explicitly rather than relying on session target ordering.
     hl.exec_cmd("sh -c 'sleep 2 && systemctl --user start evolution-alarm-notify.service'")
-    hl.exec_cmd("sh -c 'sleep 4 && kitty --class welcome -e bash ~/bin/welcome'")
+    hl.exec_cmd("sh -c 'sleep 4 && kitty --class welcome -e " .. TARDIS .. " welcome'")
 end)
 
 local SUPER = "SUPER"
 
 -- wallpaper switcher
-hl.bind(SUPER .. " + W", hl.dsp.exec_cmd("sh ~/bin/wp-next"))
-hl.bind(SUPER .. " + SHIFT + W", hl.dsp.exec_cmd("qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis toggleWallpaperGallery"))
+hl.bind(SUPER .. " + W", hl.dsp.exec_cmd(TARDIS .. " wp next"))
+hl.bind(SUPER .. " + SHIFT + W", hl.dsp.exec_cmd(TARDIS .. " shell gallery"))
 
 -- extra terminals / apps
 hl.bind(SUPER .. " + T", hl.dsp.exec_cmd("alacritty"))
-hl.bind(SUPER .. " + A", hl.dsp.exec_cmd("qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis toggleLauncher"))
+hl.bind(SUPER .. " + A", hl.dsp.exec_cmd(TARDIS .. " shell launcher"))
 hl.bind(SUPER .. " + F", hl.dsp.exec_cmd("firefox"))
 hl.bind(SUPER .. " + B", hl.dsp.exec_cmd("librewolf "))
 hl.bind(SUPER .. " + G", hl.dsp.exec_cmd("kitty --class ai -e opencode"))
@@ -85,27 +80,27 @@ hl.bind(SUPER .. " + ALT + C", hl.dsp.exec_cmd("xdg-open http://127.0.0.1:3010")
 hl.bind(SUPER .. " + R", hl.dsp.exec_cmd("/home/doctor/.local/bin/morning-brief run --speak"))
 
 -- system / theme
-hl.bind(SUPER .. " + H", hl.dsp.exec_cmd("qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis toggleHelp"))
-hl.bind(SUPER .. " + K", hl.dsp.exec_cmd("qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis togglePower"))
+hl.bind(SUPER .. " + H", hl.dsp.exec_cmd(TARDIS .. " shell help"))
+hl.bind(SUPER .. " + K", hl.dsp.exec_cmd(TARDIS .. " shell power"))
 hl.bind(SUPER .. " + L", hl.dsp.exec_cmd("hyprlock"))
 
 -- screenshots
 hl.bind("Print",         hl.dsp.exec_cmd("grim ~/Pictures/$(date +%Y-%m-%d_%H%M%S).png"), { locked = true })
 hl.bind("SHIFT + Print", hl.dsp.exec_cmd("grim -g \"$(slurp)\" ~/Pictures/$(date +%Y-%m-%d_%H%M%S).png"), { locked = true })
-hl.bind(SUPER .. " + Print", hl.dsp.exec_cmd("sh ~/bin/shot-window"), { locked = true })
+hl.bind(SUPER .. " + Print", hl.dsp.exec_cmd(TARDIS .. " shot window"), { locked = true })
 
 -- color picker: pick any pixel, hex goes to clipboard (hyprpicker)
 hl.bind(SUPER .. " + SHIFT + C", hl.dsp.exec_cmd("hyprpicker -a"))
 
 -- quickshell panels
-hl.bind(SUPER .. " + N", hl.dsp.exec_cmd("qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis toggleNotifications"))
-hl.bind(SUPER .. " + D", hl.dsp.exec_cmd("qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis toggleQuick"))
-hl.bind(SUPER .. " + SHIFT + V", hl.dsp.exec_cmd("qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis toggleClipboard"))
-hl.bind(SUPER .. " + I", hl.dsp.exec_cmd("qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis toggleChat"))
+hl.bind(SUPER .. " + N", hl.dsp.exec_cmd(TARDIS .. " shell notifications"))
+hl.bind(SUPER .. " + D", hl.dsp.exec_cmd(TARDIS .. " shell quick"))
+hl.bind(SUPER .. " + SHIFT + V", hl.dsp.exec_cmd(TARDIS .. " shell clipboard"))
+hl.bind(SUPER .. " + I", hl.dsp.exec_cmd(TARDIS .. " shell chat"))
 
 -- workspace overview is built into the TARDIS shell
-hl.bind(SUPER .. " + TAB", hl.dsp.exec_cmd("qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis overviewCycle"))
-hl.bind(SUPER .. " + SHIFT + TAB", hl.dsp.exec_cmd("qs ipc -p /home/doctor/.config/quickshell/tardis-shell call tardis overviewCycleBack"))
+hl.bind(SUPER .. " + TAB", hl.dsp.exec_cmd(TARDIS .. " shell overview"))
+hl.bind(SUPER .. " + SHIFT + TAB", hl.dsp.exec_cmd(TARDIS .. " shell overview-back"))
 
 -- close window as SUPER+SHIFT+Q
 hl.bind(SUPER .. " + SHIFT + Q", hl.dsp.window.close())

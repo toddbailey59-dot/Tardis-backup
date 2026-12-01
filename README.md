@@ -5,6 +5,7 @@ Git-backed snapshot of the TARDIS desktop configuration.
 ## Included
 
 - `config/quickshell/tardis-shell/` — Quickshell shell source and settings
+- `config/tardis/` — `tardis` CLI, palette generator and palettes
 - `config/hypr/` — Hyprland, hyprpaper, hyprlock, keybinds, workspaces
 - `bin/` — wallpaper, local AI, brief, calendar and voice helper scripts
 - `config/systemd-user/` — local AI, proxy, brief, calendar and WebUI units
@@ -98,6 +99,8 @@ Copy a path back from the repo to its live location, for example:
 
 ```sh
 cp -a ~/tardis-backup/config/quickshell/tardis-shell/. ~/.config/quickshell/tardis-shell/
+cp -a ~/tardis-backup/config/tardis/. ~/Code/tardis/
+~/Code/tardis/install.sh
 cp -a ~/tardis-backup/config/hypr/doctor.lua ~/.config/hypr/doctor.lua
 cp -a ~/tardis-backup/bin/. ~/bin/
 ```

@@ -22,7 +22,7 @@ hl.monitor({
 -- Set programs that you use
 local terminal    = "kitty"
 local fileManager = "thunar"
-local menu = "qs ipc call tardis toggleLauncher"
+local menu = "/home/doctor/bin/tardis shell launcher"
 
 
 -------------------
@@ -86,10 +86,7 @@ hl.config({
 
         border_size = 2,
 
-        col = {
-            active_border   = { colors = {"rgba(33ccffee)", "rgba(00ff99ee)"}, angle = 45 },
-            inactive_border = "rgba(595959aa)",
-        },
+        -- Border colors are generated into theme.lua (tardis theme set).
 
         -- Set to true to enable resizing windows by clicking and dragging on borders and gaps
         resize_on_border = false,
@@ -277,7 +274,7 @@ end
 
 -- Scratchpad: SUPER+S toggles special:magic and auto-opens a terminal if empty;
 -- SUPER+SHIFT+S sends the focused window into the scratchpad
-hl.bind(mainMod .. " + S",         hl.dsp.exec_cmd("sh ~/bin/toggle-scratchpad"))
+hl.bind(mainMod .. " + S",         hl.dsp.exec_cmd("/home/doctor/bin/tardis scratchpad"))
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:magic" }))
 
 -- Scratchpad terminal: SUPER+SHIFT+T opens kitty directly into the hidden scratchpad

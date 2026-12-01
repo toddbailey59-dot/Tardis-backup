@@ -48,7 +48,7 @@ mkdir -p \
 cp -a "$SRC/.config/quickshell/tardis-shell" "$REPO/config/quickshell/"
 
 # Curated Hyprland files (no backups or stale .bak files)
-for f in doctor.lua hyprland.lua hyprlock.conf hyprpaper.conf keybinds.txt monitors.lua workspaces.lua tardis_shutdown.sh; do
+for f in doctor.lua hyprland.lua theme.lua hyprlock.conf hyprpaper.conf keybinds.txt monitors.lua workspaces.lua tardis_shutdown.sh; do
     if [ -f "$SRC/.config/hypr/$f" ]; then
         cp -a "$SRC/.config/hypr/$f" "$REPO/config/hypr/$f"
     fi
@@ -57,6 +57,14 @@ done
 # Helper scripts
 if [ -d "$SRC/bin" ]; then
     cp -a "$SRC/bin/." "$REPO/bin/"
+fi
+
+# tardis CLI + theme generator (repo metadata and generated copies excluded)
+if [ -d "$SRC/Code/tardis" ]; then
+    mkdir -p "$REPO/config/tardis"
+    for f in README.md install.sh .gitignore bin theme; do
+        cp -a "$SRC/Code/tardis/$f" "$REPO/config/tardis/"
+    done
 fi
 
 # Local AI wrappers and services (models, binaries, venv and WebUI data are excluded)
@@ -91,6 +99,7 @@ cp -a "$SRC/.vscode-oss/extensions/doctor.tardis-theme-0.0.1/." "$REPO/config/vs
 
 # Kitty terminal config
 cp -a "$SRC/.config/kitty/kitty.conf" "$REPO/config/kitty/" 2>/dev/null || true
+cp -a "$SRC/.config/kitty/theme.conf" "$REPO/config/kitty/" 2>/dev/null || true
 
 # fastfetch config and animated text TARDIS logo (rebuild with bin/tardis-fastfetch-text-logo)
 for f in config.jsonc README.md tardis-text-frames tardis-text-logo.txt; do
