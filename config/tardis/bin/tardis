@@ -176,7 +176,7 @@ cmd_status() {
     fi
     printf 'monitors   %s\n' "$(hyprctl monitors -j | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')"
     printf 'workspaces %s\n' "$(hyprctl workspaces -j | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')"
-    printf 'services   %s\n' "$(systemctl --user is-active tardis-shell.service tardis-hyprpaper.service tardis-welcome.service 2>/dev/null | tr '\n' ' ')"
+    printf 'services   %s\n' "$(systemctl --user is-active tardis-shell.service tardis-hyprpaper.service hyprpolkitagent.service 2>/dev/null | tr '\n' ' ')"
     printf 'backup     %s\n' "$(git -C "$HOME/tardis-backup" log -1 --format='%h %s' 2>/dev/null || echo none)"
 }
 
