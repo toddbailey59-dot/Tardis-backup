@@ -243,7 +243,12 @@ QtObject {
         if (["tardis", "midnight", "ember", "nord"].indexOf(name) < 0) return
         theme = name
         save()
-        Quickshell.execDetached({ command: ["/home/doctor/bin/tardis", "theme", "generate", name] })
+        syncTheme()
+    }
+
+    // Regenerate Hyprland + kitty for the current palette, out of process.
+    function syncTheme() {
+        Quickshell.execDetached({ command: ["/home/doctor/bin/tardis", "theme", "generate", theme] })
     }
 
     function set(key, value) {
@@ -431,6 +436,7 @@ QtObject {
         animationSpeed = 1
         volumeStep = 5
         save()
+        syncTheme()
     }
 
     function cycleAccent() {
