@@ -48,7 +48,10 @@ cmd_shell() {
 cmd_cam() {
     sub=${1:-toggle}
     pidfile="$STATE_DIR/cam.pid"
-    cam_running() { [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile" 2>/dev/null)" 2>/dev/null; }
+    cam_running() {
+        p=$(cat "$pidfile" 2>/dev/null) || return 1
+        [ -n "$p" ] && kill -0 "$p" 2>/dev/null && grep -q scrcpy "/proc/$p/cmdline" 2>/dev/null
+    }
 
     case $sub in
         stop|close|off)
@@ -76,7 +79,7 @@ cmd_cam() {
             mkdir -p "$STATE_DIR"
             setsid sh -c "exec scrcpy --serial '$dev' --window-title 'Front Door' \
                 --max-size=800 --video-bit-rate=8M --stay-awake \
-                --window-borderless --no-audio" >/dev/null 2>&1 &
+                --window-borderless" >/dev/null 2>&1 &
             echo $! > "$pidfile"
             sleep 1
             if cam_running; then
