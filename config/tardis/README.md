@@ -161,6 +161,16 @@ real password back or the unit will fail to log in.
 `tardis doctor` checks the binary, config mode, unit state and the 8554
 listener.
 
+### Second host: master
+
+The same bridge runs on `master.gallifrey.home` (dwm/X11, `10.13.13.15`). No WM
+rule is needed there because dwm's `rules[]` already floats every `mpv` window,
+so the cam opens centred at 960×536. Instead of a Hyprland bind it has a rofi
+drun entry (`~/.local/share/applications/front-door-cam.desktop`, shown as
+**Front Door Camera** under `SUPER + A`) and the same toggle script installed
+as `~/bin/cam`. Host-specific notes live in `~/.config/bairelay/README.md`
+there.
+
 ## Session services
 
 Autostart is systemd, not a pile of `sleep`s. Units live in
