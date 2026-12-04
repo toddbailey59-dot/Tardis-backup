@@ -248,7 +248,15 @@ cmd_status() {
 cmd_ai() {
     # Local AI passthrough to the TARDIS local brain (Ollama + jarvis), which
     # has real tools and a self-verifying code-writing pipeline.
-    exec "$HOME/.local/bin/jarvis" "$@"
+    case "${1:-}" in
+        open)
+            shift
+            exec kitty --class ai -e opencode
+            ;;
+        *)
+            exec "$HOME/.local/bin/jarvis" "$@"
+            ;;
+    esac
 }
 
 cmd_doctor() {
@@ -382,6 +390,7 @@ tardis — TARDIS desktop control
   tardis cam [toggle|stop|status]  front door cam (Reolink P2P via bairelay)
   tardis ai <task...> [code --out file]
                               local AI via jarvis (ask / code)
+  tardis ai open              local AI coding session (OpenCode on local brain)
   tardis welcome              open the welcome window
   tardis backup [msg] [--push]  snapshot dotfiles (git-backed)
   tardis push                 push this project to Rassilon/local (and USB if mounted)
