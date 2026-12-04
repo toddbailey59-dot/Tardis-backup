@@ -142,11 +142,11 @@ hl.window_rule({
 -- front door cam: scrcpy mirror of the phone, floating bottom-right.
 hl.window_rule({
     name   = "tardis-cam",
-    match  = { class = "^scrcpy$" },
+    match  = { class = "^tardis-cam$" },
     float  = true,
     pin    = true,
-    size   = { 400, 820 },
-    move   = "monitor_w-420 monitor_h-860",
+    size   = { 640, 352 },
+    move   = "monitor_w-660 monitor_h-372",
 })
 
 

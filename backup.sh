@@ -67,11 +67,22 @@ if [ -d "$SRC/Code/tardis" ]; then
     done
 fi
 
+# Bairelay camera bridge config. The binary itself is third-party
+# (github.com/mgc8/bairelay, also on crates.io) and is gitignored, so only the
+# unit and a password-redacted config ship here. Put the real password back
+# after restoring, or the unit will fail to log in.
+if [ -d "$SRC/.config/bairelay" ]; then
+    mkdir -p "$REPO/config/bairelay"
+    cp -a "$SRC/.config/bairelay/." "$REPO/config/bairelay/"
+    sed -i -E 's/^([[:space:]]*password[[:space:]]*=[[:space:]]*).*/\1"REDACTED"/' "$REPO/config/bairelay/config.toml" 2>/dev/null || true
+    chmod 600 "$REPO/config/bairelay/config.toml" 2>/dev/null || true
+fi
+
 # Local AI wrappers and services (models, binaries, venv and WebUI data are excluded)
 for f in llama-server llama-cli llama-chat local-ai open-webui-ctl morning-brief tardis-voice tardis-calendar tardis-tool-proxy tardis-actions; do
     cp -a "$SRC/.local/bin/$f" "$REPO/bin/" 2>/dev/null || true
 done
-for f in local-ai.service local-ai-proxy.service open-webui.service morning-brief.service morning-brief.timer tardis-calendar.service tardis-shell.service tardis-hyprpaper.service tardis-welcome.service dunst.service; do
+for f in local-ai.service local-ai-proxy.service open-webui.service morning-brief.service morning-brief.timer tardis-calendar.service tardis-shell.service tardis-hyprpaper.service tardis-welcome.service bairelay.service dunst.service; do
     cp -a "$SRC/.config/systemd/user/$f" "$REPO/config/systemd-user/" 2>/dev/null || true
 done
 cp -a "$SRC/AI/local-ai/README.md" "$REPO/docs/local-ai.md" 2>/dev/null || true

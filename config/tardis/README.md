@@ -44,7 +44,7 @@ desktop.
 tardis shell launcher          # was: qs ipc -p … call tardis toggleLauncher
 tardis shot region             # was: ~/bin/shot-window (did not exist)
 tardis scratchpad              # was: ~/bin/toggle-scratchpad (did not exist)
-tardis cam                     # front door via scrcpy phone mirror
+tardis cam                     # front door via Reolink P2P (bairelay + mpv)
 tardis wp next
 tardis welcome                 # was: ~/bin/welcome (did not exist)
 tardis reload
@@ -83,23 +83,41 @@ git remote set-url --add --push origin https://github.com/toddbailey59-dot/tardi
 
 ## Front door cam
 
-The doorbell is a Reolink **battery** model on USB power. Reolink does not
-expose RTSP/ONVIF or a web UI on battery models, so `10.13.13.20:9000` stays
-closed no matter what the PC does. `tardis cam` therefore mirrors the phone
-instead:
+The front door is a Reolink **Argus Pro** battery camera. Reolink does not
+expose RTSP/ONVIF or a web UI in battery mode, and the camera listens on no
+LAN port at all (`10.13.13.20:9000` is refused even while the app is
+streaming). What it *does* do is register with Reolink's P2P relay, so it can
+be reached over UDP through a discovered relay address.
+
+`bairelay` speaks that Baichuan/P2P protocol and republishes a normal RTSP
+stream on loopback. `tardis cam` then opens it in mpv:
 
 ```sh
-tardis cam            # toggle a floating scrcpy window
+tardis cam            # toggle the floating front-door window
 tardis cam stop
 tardis cam status
 ```
 
-`SUPER + SHIFT + D` does the same. Requires `scrcpy` (which pulls
-`android-tools`) and USB debugging authorised on the phone. The window rule
-`tardis-cam` floats it bottom-right on the focused monitor.
+`SUPER + SHIFT + D` does the same. The window rule `tardis-cam` floats and
+pins a 640×352 window in the bottom-right of the focused monitor.
 
-A real local feed would need one of: a Reolink Home Hub (RTSP through the
-hub), or 16–24 V doorbell wiring to enable Wired Power Mode (RTSP direct).
+Pieces:
+
+| Piece | Path / unit |
+|---|---|
+| bridge binary | `~/bin/bairelay` (v1.1.2) |
+| camera config | `~/.config/bairelay/config.toml` (0600, admin password) |
+| service | `bairelay.service` (user unit, `rtsp`, enabled at login) |
+| stream | `rtsp://127.0.0.1:8554/frontdoor/sub` (H.264 640×352 + AAC) |
+
+The camera sleeps when idle: `idle_disconnect = true` with a 45 s timeout, so
+it only powers its radio while something is watching. A cold open takes
+roughly 10–30 s (relay discovery, login, first keyframe) — that is the
+camera, not the desktop. Use `rtsp://127.0.0.1:8554/frontdoor/main` for the
+full-resolution stream.
+
+`journalctl --user -u bairelay` shows discovery/login; `tardis doctor` checks
+the binary, config, unit and listener.
 
 ## Session services
 

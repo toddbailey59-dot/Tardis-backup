@@ -4,3 +4,4 @@
 *.tmp
 *.log
 __pycache__/
+bin/bairelay

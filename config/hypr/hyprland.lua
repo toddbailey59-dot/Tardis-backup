@@ -82,7 +82,7 @@ hl.env("GDK_BACKEND", "wayland,x11")
 hl.config({
     general = {
         gaps_in  = 2,
-        gaps_out = 10,
+        gaps_out = 2,
 
         border_size = 2,
 
