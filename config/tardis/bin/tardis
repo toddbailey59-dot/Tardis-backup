@@ -245,6 +245,12 @@ cmd_status() {
     printf 'backup     %s\n' "$(git -C "$HOME/tardis-backup" log -1 --format='%h %s' 2>/dev/null || echo none)"
 }
 
+cmd_ai() {
+    # Local AI passthrough to the TARDIS local brain (Ollama + jarvis), which
+    # has real tools and a self-verifying code-writing pipeline.
+    exec "$HOME/.local/bin/jarvis" "$@"
+}
+
 cmd_doctor() {
     rc=0
     printf 'binaries (Hyprland exec binds)\n'
@@ -374,6 +380,8 @@ tardis — TARDIS desktop control
   tardis shot [full|region|window]   screenshot to ~/Pictures
   tardis scratchpad           toggle the scratchpad workspace
   tardis cam [toggle|stop|status]  front door cam (Reolink P2P via bairelay)
+  tardis ai <task...> [code --out file]
+                              local AI via jarvis (ask / code)
   tardis welcome              open the welcome window
   tardis backup [msg] [--push]  snapshot dotfiles (git-backed)
   tardis push                 push this project to Rassilon/local (and USB if mounted)
@@ -392,6 +400,7 @@ case ${1:-} in
     shot|screenshot) shift; cmd_shot "$@" ;;
     scratchpad) cmd_scratchpad ;;
     cam)        shift; cmd_cam "$@" ;;
+    ai)         shift; cmd_ai "$@" ;;
     welcome)    exec "$ROOT/bin/welcome" ;;
     push)
         git -C "$ROOT" push origin

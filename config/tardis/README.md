@@ -45,6 +45,8 @@ tardis shell launcher          # was: qs ipc -p … call tardis toggleLauncher
 tardis shot region             # was: ~/bin/shot-window (did not exist)
 tardis scratchpad              # was: ~/bin/toggle-scratchpad (did not exist)
 tardis cam                     # front door via Reolink P2P (bairelay + mpv)
+tardis ai ask "task..."        # local AI via jarvis (agent loop: tools + answer)
+tardis ai code "task..." --out f.py   # local AI: write + compile + run + self-correct
 tardis wp next
 tardis welcome                 # was: ~/bin/welcome (did not exist)
 tardis reload
@@ -196,6 +198,35 @@ tardis doctor            # catches binds pointing at missing binaries
 
 Screen locking is manual (`SUPER + L`, `hyprlock`). No idle daemon is installed
 on purpose; there is no auto-lock or lock-on-suspend.
+
+## Local AI
+
+The local brain is the TARDIS stack: llama.cpp (Vulkan) running
+`qwen2.5-coder-7b-instruct-q4_k_m` behind the OpenAI-compatible proxy at
+`http://127.0.0.1:8080/v1`, plus the `jarvis` agent
+(`/home/doctor/Jarvis`) that fronts it.
+
+Jarvis has real tools (write/read files, run shell, run Python, memory) and a
+self-verifying code writer. This is the part that is supposed to *write code*,
+not just talk about it:
+
+```sh
+tardis ai ask "task..."                     # agent loop: pick a tool, observe, answer
+tardis ai code "task..." --out out.py      # generate -> compile -> run -> self-correct
+```
+
+The code path is what you want when you say "make it write code":
+
+- `jarvis` brains speak an OpenAI-compatible `/chat/completions` endpoint; tool
+  use goes through native `tools` + `tool_calls` (with a JSON fallback), so the
+  model can actually act instead of just answering.
+- The code writer generates a single runnable Python file, compiles it, runs it,
+  and feeds failures back to the model for self-correction (max 3 iterations).
+
+The local OpenCode provider (`local/qwen2.5-coder-7b` in
+`~/.config/opencode/opencode.json`, backend `http://127.0.0.1:8080/v1`) gives
+OpenCode the write/edit/bash tools for coding sessions (`SUPER + G`, or the shell
+chat's **ASK OPENCODE** / **OPEN FULL SESSION**).
 
 ## Next
 
