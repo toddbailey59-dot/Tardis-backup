@@ -8,7 +8,8 @@ Git-backed snapshot of the TARDIS desktop configuration.
 - `config/tardis/` — `tardis` CLI, palette generator and palettes
 - `config/hypr/` — Hyprland, hyprpaper, hyprlock, keybinds, workspaces
 - `bin/` — wallpaper, local AI, brief, calendar and voice helper scripts
-- `config/systemd-user/` — local AI, proxy, brief, calendar and WebUI units
+- `config/systemd-user/` — local AI, proxy, brief, calendar, WebUI and `bairelay` units
+- `config/bairelay/` — front-door camera bridge config (password redacted)
 - `config/local-ai/` — tool-call proxy and service template
 - `config/morning-brief/` — brief, calendar, voice, tool code and agenda store
 - `config/opencode/` — OpenCode local provider config
@@ -118,15 +119,21 @@ tardis reload
 
 ### Front door camera
 
-`bin/bairelay` is intentionally not stored here (third-party, ~18 MB). Install
-it from upstream, then restore the config and put the real camera password back
-(the repo ships `config/bairelay/config.toml` with `password = "REDACTED"`):
+`bin/bairelay` is intentionally not stored here (third-party, ~18 MB,
+AGPL-3.0-or-later). Install it from upstream, then restore the config and put
+the real camera password back (the repo ships
+`config/bairelay/config.toml` with `password = "REDACTED"`):
 
 ```sh
-cargo install bairelay          # or a release from github.com/mgc8/bairelay
+# prebuilt binary from https://github.com/mgc8/bairelay/releases, or:
+rustup default stable && cargo install bairelay
+install -m 755 bairelay ~/bin/bairelay
+
 cp -a ~/tardis-backup/config/bairelay/config.toml ~/.config/bairelay/config.toml
 chmod 600 ~/.config/bairelay/config.toml   # then edit the password
 systemctl --user daemon-reload
 systemctl --user enable --now bairelay.service
-tardis cam                     # opens rtsp://127.0.0.1:8554/frontdoor/sub
+tardis cam                     # opens rtsp://127.0.0.1:8554/frontdoor/main on ws 10
 ```
+
+`tardis doctor` should then show the `camera` section all `ok`.

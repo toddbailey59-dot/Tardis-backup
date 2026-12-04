@@ -373,7 +373,7 @@ tardis — TARDIS desktop control
   tardis wp list|current      inspect pairs
   tardis shot [full|region|window]   screenshot to ~/Pictures
   tardis scratchpad           toggle the scratchpad workspace
-  tardis cam [toggle|stop]    front door cam (Reolink P2P via bairelay)
+  tardis cam [toggle|stop|status]  front door cam (Reolink P2P via bairelay)
   tardis welcome              open the welcome window
   tardis backup [msg] [--push]  snapshot dotfiles (git-backed)
   tardis push                 push this project to Rassilon/local (and USB if mounted)

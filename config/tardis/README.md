@@ -106,19 +106,60 @@ Pieces:
 
 | Piece | Path / unit |
 |---|---|
-| bridge binary | `~/bin/bairelay` (v1.1.2) |
+| bridge binary | `~/bin/bairelay` (v1.1.2, third-party) |
 | camera config | `~/.config/bairelay/config.toml` (0600, admin password) |
 | service | `bairelay.service` (user unit, `rtsp`, enabled at login) |
 | stream | `rtsp://127.0.0.1:8554/frontdoor/main` (H.264 1920×1072 + AAC) |
 
-The camera sleeps when idle: `idle_disconnect = true` with a 45 s timeout, so
-it only powers its radio while something is watching. A cold open takes
-roughly 10–30 s (relay discovery, login, first keyframe) — that is the
-camera, not the desktop. `rtsp://127.0.0.1:8554/frontdoor/sub` is the cheaper
-640×352 stream if relay bandwidth ever matters.
+### Installing / replacing the bridge
 
-`journalctl --user -u bairelay` shows discovery/login; `tardis doctor` checks
-the binary, config, unit and listener.
+`bairelay` is not stored in this repo (18 MB, not our code). It is upstream,
+AGPL-3.0-or-later: <https://github.com/mgc8/bairelay> (also on crates.io as
+`bairelay`). Either take a prebuilt binary from the GitHub releases page, or:
+
+```sh
+rustup default stable        # crate needs Rust 1.93+; rustup has no default here
+cargo install bairelay
+```
+
+Copy the result to `~/bin/bairelay` and check it with `bairelay --version`.
+
+The camera must already be paired to a Reolink account in the phone app — that
+account pairing is what puts it on the P2P relay that bairelay discovers.
+
+### Operating it
+
+```sh
+systemctl --user status bairelay
+systemctl --user restart bairelay    # after editing the config
+journalctl --user -u bairelay -f     # discovery / login / stream
+```
+
+To change quality, edit `stream` in the config (`main` or `sub`) and restart
+the unit; the RTSP paths are `/frontdoor/main` and `/frontdoor/sub`. The camera
+sleeps when idle: `idle_disconnect = true` with a 45 s timeout, so it only
+powers its radio while something is watching. A cold open takes roughly
+10–30 s (relay discovery, login, first keyframe) — that is the camera, not the
+desktop.
+
+Passwords: the live config holds the camera's admin password in plaintext
+(mode 0600). The backup repo ships it as `REDACTED`, so after a restore put the
+real password back or the unit will fail to log in.
+
+### Troubleshooting
+
+- **Black window for ~10–30 s** — normal; the camera is waking. The journal
+  line `Relay success …` marks the moment it is reachable.
+- **`tardis cam status` says off but a window is open** — the window was closed
+  outside the CLI; run `tardis cam` once to reopen (stale pidfile is ignored).
+- **Login failures in the journal** — the password changed in the Reolink app,
+  or the camera is flat. Update `~/.config/bairelay/config.toml` and restart
+  the unit.
+- **Do not chase LAN ports.** Port 9000 staying refused is correct for this
+  camera in battery mode; traffic goes over the relay, not to `10.13.13.20`.
+
+`tardis doctor` checks the binary, config mode, unit state and the 8554
+listener.
 
 ## Session services
 
@@ -131,6 +172,7 @@ Autostart is systemd, not a pile of `sleep`s. Units live in
 | `tardis-hyprpaper.service` | hyprpaper + wallpaper pair applied on start/restart |
 | `tardis-welcome.service` | welcome window, after the shell |
 | `hyprpolkitagent.service` | vendor polkit agent (enabled) |
+| `bairelay.service` | front-door camera bridge (`default.target`, not Hyprland-bound) |
 | `dunst.service` | **masked** — the shell owns notifications |
 
 ```sh
