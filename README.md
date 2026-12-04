@@ -10,6 +10,7 @@ Git-backed snapshot of the TARDIS desktop configuration.
 - `bin/` — wallpaper, local AI, brief, calendar and voice helper scripts
 - `config/systemd-user/` — local AI, proxy, brief, calendar, WebUI and `bairelay` units
 - `config/bairelay/` — front-door camera bridge config (password redacted)
+- `config/applications/` — our desktop entries (Front Door Camera)
 - `config/local-ai/` — tool-call proxy and service template
 - `config/morning-brief/` — brief, calendar, voice, tool code and agenda store
 - `config/opencode/` — OpenCode local provider config
@@ -133,7 +134,12 @@ cp -a ~/tardis-backup/config/bairelay/config.toml ~/.config/bairelay/config.toml
 chmod 600 ~/.config/bairelay/config.toml   # then edit the password
 systemctl --user daemon-reload
 systemctl --user enable --now bairelay.service
+mkdir -p ~/.local/share/applications
+cp -a ~/tardis-backup/config/applications/front-door-cam.desktop \
+      ~/.local/share/applications/
 tardis cam                     # opens rtsp://127.0.0.1:8554/frontdoor/main on ws 10
 ```
 
-`tardis doctor` should then show the `camera` section all `ok`.
+`tardis cam` is also in the shell launcher as **Front Door Camera**, and the
+`SUPER + H` overlay lists `SUPER + SHIFT + D` for it. `tardis doctor` should
+then show the `camera` section all `ok`.

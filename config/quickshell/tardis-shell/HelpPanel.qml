@@ -96,6 +96,7 @@ Modal {
                 HelpRow { width: parent.width; keys: "SUPER + S"; description: "Scratchpad toggle"; settings: helpPanel.settings; alternate: true }
                 HelpRow { width: parent.width; keys: "SUPER + SHIFT + S"; description: "Move to scratchpad"; settings: helpPanel.settings }
                 HelpRow { width: parent.width; keys: "SUPER + SHIFT + Q"; description: "Close window"; settings: helpPanel.settings; alternate: true }
+                HelpRow { width: parent.width; keys: "SUPER + SHIFT + D"; description: "Front door camera (workspace 10)"; settings: helpPanel.settings }
 
                 Text {
                     text: "WORKSPACES / MOUSE"

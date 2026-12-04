@@ -98,7 +98,9 @@ tardis cam stop
 tardis cam status
 ```
 
-`SUPER + SHIFT + D` does the same. The window rule `tardis-cam` opens it as a
+`SUPER + SHIFT + D` does the same, and it is listed in the `SUPER + H` overlay.
+It also appears in the shell launcher as **Front Door Camera**. The window rule
+`tardis-cam` opens it as a
 floating 960×536 window **centred on workspace 10** (not pinned, so it stays on
 that workspace and the other workspaces are untouched).
 
