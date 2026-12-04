@@ -48,7 +48,7 @@ cmd_shell() {
 cmd_cam() {
     sub=${1:-toggle}
     pidfile="$STATE_DIR/cam.pid"
-    rtsp="rtsp://127.0.0.1:8554/frontdoor/sub"
+    rtsp="rtsp://127.0.0.1:8554/frontdoor/main"
 
     # mpv is the window; bairelay (systemd user unit) is the RTSP bridge that
     # reaches the battery camera over Reolink's P2P relay.
@@ -71,7 +71,7 @@ cmd_cam() {
         mkdir -p "$STATE_DIR"
         setsid -f mpv --no-border --wayland-app-id=tardis-cam \
             --title='Front Door' --rtsp-transport=tcp --profile=low-latency \
-            --network-timeout=90 --no-osc --really-quiet=yes \
+            --network-timeout=90 --hwdec=auto-safe --no-osc --really-quiet=yes \
             "$rtsp" >/dev/null 2>&1
         sleep 1
         p=$(pgrep -f '^mpv --no-border --wayland-app-id=tardis-cam' | head -1)

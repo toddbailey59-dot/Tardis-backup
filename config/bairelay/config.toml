@@ -10,7 +10,7 @@ username = "admin"
 password = "REDACTED"
 uid = "95270001G6N09EKO"
 channel_id = 0
-stream = "sub"
+stream = "main"
 # Let the camera sleep again once nothing is watching.
 idle_disconnect = true
 idle_disconnect_timeout_secs = 45

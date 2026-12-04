@@ -139,14 +139,14 @@ hl.window_rule({
     match = { class = "^spotify$" },
 })
 
--- front door cam: scrcpy mirror of the phone, floating bottom-right.
+-- front door cam: live RTSP via bairelay, centred on workspace 10.
 hl.window_rule({
-    name   = "tardis-cam",
-    match  = { class = "^tardis-cam$" },
-    float  = true,
-    pin    = true,
-    size   = { 640, 352 },
-    move   = "monitor_w-660 monitor_h-372",
+    name      = "tardis-cam",
+    match     = { class = "^tardis-cam$" },
+    workspace = "10",
+    float     = true,
+    center    = true,
+    size      = { 960, 536 },
 })
 
 

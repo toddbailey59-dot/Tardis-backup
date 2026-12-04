@@ -98,8 +98,9 @@ tardis cam stop
 tardis cam status
 ```
 
-`SUPER + SHIFT + D` does the same. The window rule `tardis-cam` floats and
-pins a 640×352 window in the bottom-right of the focused monitor.
+`SUPER + SHIFT + D` does the same. The window rule `tardis-cam` opens it as a
+floating 960×536 window **centred on workspace 10** (not pinned, so it stays on
+that workspace and the other workspaces are untouched).
 
 Pieces:
 
@@ -108,13 +109,13 @@ Pieces:
 | bridge binary | `~/bin/bairelay` (v1.1.2) |
 | camera config | `~/.config/bairelay/config.toml` (0600, admin password) |
 | service | `bairelay.service` (user unit, `rtsp`, enabled at login) |
-| stream | `rtsp://127.0.0.1:8554/frontdoor/sub` (H.264 640×352 + AAC) |
+| stream | `rtsp://127.0.0.1:8554/frontdoor/main` (H.264 1920×1072 + AAC) |
 
 The camera sleeps when idle: `idle_disconnect = true` with a 45 s timeout, so
 it only powers its radio while something is watching. A cold open takes
 roughly 10–30 s (relay discovery, login, first keyframe) — that is the
-camera, not the desktop. Use `rtsp://127.0.0.1:8554/frontdoor/main` for the
-full-resolution stream.
+camera, not the desktop. `rtsp://127.0.0.1:8554/frontdoor/sub` is the cheaper
+640×352 stream if relay bandwidth ever matters.
 
 `journalctl --user -u bairelay` shows discovery/login; `tardis doctor` checks
 the binary, config, unit and listener.
